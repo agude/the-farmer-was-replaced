@@ -4,6 +4,10 @@ from farm_config import (
     ENABLE_CACTUS_PATCH,
     ENABLE_PUMPKIN_PATCH,
     ENABLE_SUNFLOWER_PATCH,
+    BONE_TARGET,
+    DINOSAUR_CACTUS_RESERVE,
+    ENABLE_DINOSAUR_FARM,
+    GOLD_TARGET,
     POWER_TARGET,
     CACTUS_REVERSE_SORT,
     CACTUS_SIZE,
@@ -18,6 +22,7 @@ from farm_config import (
     PUMPKIN_START_Y,
     PUMPKIN_WATER_THRESHOLD,
     REGULAR_WATER_THRESHOLD,
+    WEIRD_SUBSTANCE_RESERVE,
     SUNFLOWER_HEIGHT,
     SUNFLOWER_START_X,
     SUNFLOWER_START_Y,
@@ -26,6 +31,7 @@ from farm_config import (
 )
 from field import (
     dispatch_indexed_jobs,
+    ensure_ground_for_entity,
     ensure_soil,
     distance_to,
     get_snake_positions,
@@ -1219,6 +1225,231 @@ def farm_sunflower_cycle() -> bool:
         return False
 
     return replant_positions_in_parallel(harvested_positions)
+
+
+# Dinosaur farming
+
+
+def get_apple_cactus_cost() -> int:
+    # Return zero when the Apple cost is unavailable or malformed.
+    cost = get_cost(Entities.Apple)
+
+    if cost == None:
+        return 0
+
+    for item in cost:
+        if item == Items.Cactus:
+            cactus_cost = cost[item]
+
+            if cactus_cost > 0:
+                return cactus_cost
+
+    return 0
+
+
+def get_full_run_cactus_cost(world_size: int, apple_cost: int) -> int:
+    # Budget one apple for every tile in the field.
+    return world_size * world_size * apple_cost
+
+
+def can_fund_dinosaur_run(run_cost: int) -> bool:
+    # Keep the configured cactus reserve untouched.
+    return num_items(Items.Cactus) >= (run_cost + DINOSAUR_CACTUS_RESERVE)
+
+
+def move_steps(direction, count: int) -> bool:
+    # Let the failed move provide the termination signal.
+    for _i in range(count):
+        if not move(direction):
+            return False
+
+    return True
+
+
+def traverse_dinosaur_cycle(world_size: int) -> bool:
+    # Stream the fixed Hamiltonian cycle until the tail blocks movement.
+    while True:
+        if not move_steps(North, world_size - 1):
+            return False
+
+        for column in range(1, world_size):
+            if not move_steps(East, 1):
+                return False
+
+            if column % 2:
+                if not move_steps(South, world_size - 2):
+                    return False
+
+            else:
+                if not move_steps(North, world_size - 2):
+                    return False
+
+        if not move_steps(South, 1):
+            return False
+
+        if not move_steps(West, world_size - 1):
+            return False
+
+
+def grow_full_dinosaur_tail(world_size: int) -> None:
+    # Follow the cycle until the completed tail blocks the next move.
+    traverse_dinosaur_cycle(world_size)
+
+
+def run_dinosaur_once(world_size: int) -> bool:
+    # Clear only after farm_dinosaurs has completed all safety checks.
+    clear()
+    change_hat(Hats.Dinosaur_Hat)
+
+    if get_entity_type() != Entities.Apple:
+        change_hat(Hats.Straw_Hat)
+        return False
+
+    grow_full_dinosaur_tail(world_size)
+    change_hat(Hats.Straw_Hat)
+    return True
+
+
+def farm_dinosaurs() -> None:
+    # Run isolated full-field dinosaur cycles until the bone target is met.
+    if not ENABLE_DINOSAUR_FARM:
+        return
+
+    if num_items(Items.Bone) >= BONE_TARGET:
+        return
+
+    if num_unlocked(Unlocks.Dinosaurs) == 0:
+        return
+
+    apple_cost = get_apple_cactus_cost()
+
+    if apple_cost <= 0:
+        return
+
+    world_size = get_world_size()
+
+    if world_size < 2 or world_size % 2:
+        return
+
+    run_cost = get_full_run_cactus_cost(world_size, apple_cost)
+
+    if not can_fund_dinosaur_run(run_cost):
+        return
+
+    while num_items(Items.Bone) < BONE_TARGET:
+        if not can_fund_dinosaur_run(run_cost):
+            return
+
+        if not run_dinosaur_once(world_size):
+            return
+
+
+# Fresh maze farming
+
+
+def get_maze_substance_cost() -> int:
+    # Return the full-field cost, or zero when mazes are unavailable.
+    maze_level = num_unlocked(Unlocks.Mazes)
+
+    if maze_level == 0:
+        return 0
+
+    world_size = get_world_size()
+    return world_size * 2 ** (maze_level - 1)
+
+
+def can_fund_maze(substance_cost: int, substance_reserve: int) -> bool:
+    # Keep the caller's Weird Substance reserve untouched.
+    return num_items(Items.Weird_Substance) >= (substance_cost + substance_reserve)
+
+
+def create_maze(substance_cost: int) -> bool:
+    # Turn the current tile into a fresh full-field maze.
+    if not ensure_ground_for_entity(Entities.Bush):
+        return False
+
+    if not plant(Entities.Bush):
+        return False
+
+    return use_item(Items.Weird_Substance, substance_cost)
+
+
+def solve_maze() -> bool:
+    # Follow the right wall through a fresh maze without crossing hedges.
+    directions = [North, East, South, West]
+    facing = 0
+
+    while get_entity_type() != Entities.Treasure:
+        right = (facing + 1) % 4
+
+        if move(directions[right]):
+            facing = right
+            continue
+
+        if move(directions[facing]):
+            continue
+
+        left = (facing - 1) % 4
+
+        if move(directions[left]):
+            facing = left
+            continue
+
+        reverse = (facing + 2) % 4
+
+        if not move(directions[reverse]):
+            return False
+
+        facing = reverse
+
+    if get_entity_type() != Entities.Treasure:
+        return False
+
+    harvest()
+    return True
+
+
+def farm_mazes(gold_target=None, substance_reserve=None) -> bool:
+    # Create fresh mazes until the caller's target or reserve is reached.
+    if gold_target == None:
+        gold_target = GOLD_TARGET
+
+    if substance_reserve == None:
+        substance_reserve = WEIRD_SUBSTANCE_RESERVE
+
+    if num_items(Items.Gold) >= gold_target:
+        return True
+
+    substance_cost = get_maze_substance_cost()
+
+    if substance_cost == 0:
+        return False
+
+    if not can_fund_maze(substance_cost, substance_reserve):
+        return False
+
+    # Reset the farm before producing a full-field maze.
+    clear()
+    completed_maze = False
+
+    while num_items(Items.Gold) < gold_target:
+        substance_cost = get_maze_substance_cost()
+
+        if substance_cost == 0:
+            return completed_maze
+
+        if not can_fund_maze(substance_cost, substance_reserve):
+            return completed_maze
+
+        if not create_maze(substance_cost):
+            return False
+
+        if not solve_maze():
+            return False
+
+        completed_maze = True
+
+    return True
 
 
 # Mixed farming

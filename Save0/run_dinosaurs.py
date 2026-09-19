@@ -1,4 +1,4 @@
-from dinosaurs import farm_dinosaurs
+from farming import farm_dinosaurs
 
 
 farm_dinosaurs()

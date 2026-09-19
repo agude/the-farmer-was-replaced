@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import dinosaurs  # noqa: E402
+import farming  # noqa: E402
 
 
 class Entities:
@@ -42,11 +42,11 @@ West = "West"
 DEFAULT_APPLE_COST = object()
 
 
-dinosaurs.Entities = Entities
-dinosaurs.Hats = Hats
-dinosaurs.Items = Items
-dinosaurs.Unlocks = Unlocks
-REAL_RUN_DINOSAUR_ONCE = dinosaurs.run_dinosaur_once
+farming.Entities = Entities
+farming.Hats = Hats
+farming.Items = Items
+farming.Unlocks = Unlocks
+REAL_RUN_DINOSAUR_ONCE = farming.run_dinosaur_once
 
 
 class RouteSimulator:
@@ -59,11 +59,11 @@ class RouteSimulator:
         self.out_of_bounds_attempts = 0
 
     def install(self) -> None:
-        dinosaurs.North = North
-        dinosaurs.East = East
-        dinosaurs.South = South
-        dinosaurs.West = West
-        dinosaurs.move = self.move
+        farming.North = North
+        farming.East = East
+        farming.South = South
+        farming.West = West
+        farming.move = self.move
 
     def move(self, direction) -> bool:
         self.move_attempts += 1
@@ -98,7 +98,7 @@ def assert_route_cycle(world_size: int) -> None:
     simulator = RouteSimulator(world_size, cycle_length * 2)
     simulator.install()
 
-    if dinosaurs.traverse_dinosaur_cycle(world_size):
+    if farming.traverse_dinosaur_cycle(world_size):
         raise AssertionError("dinosaur traversal did not stop at a blocked move")
 
     if len(simulator.successful_moves) != cycle_length * 2:
@@ -154,7 +154,7 @@ def test_routes() -> None:
     simulator = RouteSimulator(4, 2)
     simulator.install()
 
-    if dinosaurs.move_steps(North, 4):
+    if farming.move_steps(North, 4):
         raise AssertionError("move_steps ignored a failed movement")
 
     if len(simulator.successful_moves) != 2 or simulator.move_attempts != 3:
@@ -187,13 +187,13 @@ class FarmSimulator:
         self.spawn_calls = 0
 
     def install(self) -> None:
-        dinosaurs.num_items = self.num_items
-        dinosaurs.num_unlocked = self.num_unlocked
-        dinosaurs.get_cost = self.get_cost
-        dinosaurs.get_world_size = self.get_world_size
-        dinosaurs.clear = self.clear
-        dinosaurs.run_dinosaur_once = self.run_dinosaur_once
-        dinosaurs.spawn_drone = self.spawn_drone
+        farming.num_items = self.num_items
+        farming.num_unlocked = self.num_unlocked
+        farming.get_cost = self.get_cost
+        farming.get_world_size = self.get_world_size
+        farming.clear = self.clear
+        farming.run_dinosaur_once = self.run_dinosaur_once
+        farming.spawn_drone = self.spawn_drone
 
     def num_items(self, item):
         return self.inventory[item]
@@ -214,7 +214,7 @@ class FarmSimulator:
         self.clear()
         self.events.append("run")
         self.run_calls += 1
-        run_cost = dinosaurs.get_full_run_cactus_cost(
+        run_cost = farming.get_full_run_cactus_cost(
             world_size,
             self.apple_cost[Items.Cactus],
         )
@@ -227,9 +227,9 @@ class FarmSimulator:
 
 
 def configure_dinosaur_mode() -> None:
-    dinosaurs.ENABLE_DINOSAUR_FARM = True
-    dinosaurs.BONE_TARGET = 100
-    dinosaurs.DINOSAUR_CACTUS_RESERVE = 0
+    farming.ENABLE_DINOSAUR_FARM = True
+    farming.BONE_TARGET = 100
+    farming.DINOSAUR_CACTUS_RESERVE = 0
 
 
 def assert_no_actions(simulator: FarmSimulator, name: str) -> None:
@@ -245,25 +245,25 @@ def test_startup_safeguards() -> None:
 
     disabled = FarmSimulator()
     disabled.install()
-    dinosaurs.ENABLE_DINOSAUR_FARM = False
-    dinosaurs.farm_dinosaurs()
+    farming.ENABLE_DINOSAUR_FARM = False
+    farming.farm_dinosaurs()
     assert_no_actions(disabled, "disabled dinosaur mode")
 
     configure_dinosaur_mode()
     satisfied = FarmSimulator(bones=100)
     satisfied.install()
-    dinosaurs.farm_dinosaurs()
+    farming.farm_dinosaurs()
     assert_no_actions(satisfied, "satisfied bone target")
 
     locked = FarmSimulator(unlocked=0)
     locked.install()
-    dinosaurs.farm_dinosaurs()
+    farming.farm_dinosaurs()
     assert_no_actions(locked, "locked dinosaur upgrade")
 
     for world_size in (1, 3, 5):
         odd = FarmSimulator(world_size=world_size)
         odd.install()
-        dinosaurs.farm_dinosaurs()
+        farming.farm_dinosaurs()
         assert_no_actions(odd, f"odd world size {world_size}")
 
     invalid_costs = [
@@ -277,25 +277,25 @@ def test_startup_safeguards() -> None:
     for invalid_cost in invalid_costs:
         invalid = FarmSimulator(apple_cost=invalid_cost)
         invalid.install()
-        dinosaurs.farm_dinosaurs()
+        farming.farm_dinosaurs()
         assert_no_actions(invalid, f"invalid apple cost {invalid_cost!r}")
 
 
 def test_cost_and_reserve() -> None:
     configure_dinosaur_mode()
-    dinosaurs.DINOSAUR_CACTUS_RESERVE = 1
+    farming.DINOSAUR_CACTUS_RESERVE = 1
 
-    if dinosaurs.get_full_run_cactus_cost(4, 3) != 48:
+    if farming.get_full_run_cactus_cost(4, 3) != 48:
         raise AssertionError("full dinosaur run cost was calculated incorrectly")
 
     insufficient = FarmSimulator(cactus=16)
     insufficient.install()
-    dinosaurs.farm_dinosaurs()
+    farming.farm_dinosaurs()
     assert_no_actions(insufficient, "underfunded dinosaur run")
 
     funded = FarmSimulator(cactus=17, bone_gain=100)
     funded.install()
-    dinosaurs.farm_dinosaurs()
+    farming.farm_dinosaurs()
 
     if funded.events != ["clear", "run"]:
         raise AssertionError(f"funded dinosaur run did not start once: {funded.events}")
@@ -312,12 +312,12 @@ class RunSimulator:
         self.spawn_calls = 0
 
     def install(self) -> None:
-        dinosaurs.clear = self.clear
-        dinosaurs.change_hat = self.change_hat
-        dinosaurs.get_entity_type = self.get_entity_type
-        dinosaurs.traverse_dinosaur_cycle = self.traverse_dinosaur_cycle
-        dinosaurs.run_dinosaur_once = REAL_RUN_DINOSAUR_ONCE
-        dinosaurs.spawn_drone = self.spawn_drone
+        farming.clear = self.clear
+        farming.change_hat = self.change_hat
+        farming.get_entity_type = self.get_entity_type
+        farming.traverse_dinosaur_cycle = self.traverse_dinosaur_cycle
+        farming.run_dinosaur_once = REAL_RUN_DINOSAUR_ONCE
+        farming.spawn_drone = self.spawn_drone
 
     def clear(self) -> None:
         self.hat = Hats.Straw_Hat
@@ -347,7 +347,7 @@ def test_run_sequence() -> None:
     complete = RunSimulator(apple_present=True)
     complete.install()
 
-    if not dinosaurs.run_dinosaur_once(4):
+    if not farming.run_dinosaur_once(4):
         raise AssertionError("complete dinosaur run reported failure")
 
     expected_events = [
@@ -367,7 +367,7 @@ def test_run_sequence() -> None:
     missing_apple = RunSimulator(apple_present=False)
     missing_apple.install()
 
-    if dinosaurs.run_dinosaur_once(4):
+    if farming.run_dinosaur_once(4):
         raise AssertionError("missing initial apple reported success")
 
     if missing_apple.events != [
@@ -383,8 +383,8 @@ def test_repeated_runs_stop_at_target() -> None:
     configure_dinosaur_mode()
     simulator = FarmSimulator(cactus=100, bone_gain=10)
     simulator.install()
-    dinosaurs.BONE_TARGET = 20
-    dinosaurs.farm_dinosaurs()
+    farming.BONE_TARGET = 20
+    farming.farm_dinosaurs()
 
     if simulator.run_calls != 2:
         raise AssertionError("dinosaur farming did not stop at the bone target")

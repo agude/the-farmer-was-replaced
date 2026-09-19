@@ -3,9 +3,9 @@
 from achievement_maze import MAZE_WORKER_COMPLETE
 from achievement_maze import get_reusable_maze_substance_budget
 from achievement_maze import run_reusable_maze_worker
-from dinosaurs import get_apple_cactus_cost
-from dinosaurs import get_full_run_cactus_cost
-from dinosaurs import run_dinosaur_once
+from farming import get_apple_cactus_cost
+from farming import get_full_run_cactus_cost
+from farming import run_dinosaur_once
 from field import move_to
 from field import ensure_ground_for_entity
 

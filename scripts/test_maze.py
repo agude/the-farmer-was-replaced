@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import maze  # noqa: E402
+import farming  # noqa: E402
 import field  # noqa: E402
 
 
@@ -40,10 +40,10 @@ class Unlocks:
     Mazes = "Mazes"
 
 
-maze.Entities = Entities
-maze.Grounds = Grounds
-maze.Items = Items
-maze.Unlocks = Unlocks
+farming.Entities = Entities
+farming.Grounds = Grounds
+farming.Items = Items
+farming.Unlocks = Unlocks
 field.Entities = Entities
 field.Grounds = Grounds
 
@@ -71,13 +71,13 @@ class MazePathSimulator:
         }
 
     def install(self) -> None:
-        maze.North = "North"
-        maze.East = "East"
-        maze.South = "South"
-        maze.West = "West"
-        maze.get_entity_type = self.get_entity_type
-        maze.move = self.move
-        maze.harvest = self.harvest
+        farming.North = "North"
+        farming.East = "East"
+        farming.South = "South"
+        farming.West = "West"
+        farming.get_entity_type = self.get_entity_type
+        farming.move = self.move
+        farming.harvest = self.harvest
 
     def get_entity_type(self):
         if self.position == self.treasure_position:
@@ -107,7 +107,7 @@ def test_right_hand_solver() -> None:
     simulator = MazePathSimulator()
     simulator.install()
 
-    if not maze.solve_maze():
+    if not farming.solve_maze():
         raise AssertionError("right-hand solver failed to reach treasure")
 
     expected_moves = [
@@ -126,9 +126,6 @@ def test_right_hand_solver() -> None:
 
     if simulator.harvest_calls != 1:
         raise AssertionError("solver did not harvest exactly one treasure")
-
-    if hasattr(maze, "move_to"):
-        raise AssertionError("maze module exposes move_to navigation")
 
 
 class FarmSimulator:
@@ -157,17 +154,17 @@ class FarmSimulator:
         self.solve_calls = 0
 
     def install(self) -> None:
-        maze.clear = self.clear
-        maze.get_ground_type = self.get_ground_type
+        farming.clear = self.clear
+        farming.get_ground_type = self.get_ground_type
         field.get_ground_type = self.get_ground_type
-        maze.get_world_size = self.get_world_size
-        maze.num_items = self.num_items
-        maze.num_unlocked = self.num_unlocked
-        maze.plant = self.plant
-        maze.till = self.till
+        farming.get_world_size = self.get_world_size
+        farming.num_items = self.num_items
+        farming.num_unlocked = self.num_unlocked
+        farming.plant = self.plant
+        farming.till = self.till
         field.till = self.till
-        maze.use_item = self.use_item
-        maze.solve_maze = self.solve_maze
+        farming.use_item = self.use_item
+        farming.solve_maze = self.solve_maze
 
     def clear(self) -> None:
         self.clear_calls += 1
@@ -224,10 +221,10 @@ def test_cost_and_repeated_fresh_mazes() -> None:
     simulator = FarmSimulator()
     simulator.install()
 
-    if maze.get_maze_substance_cost() != 16:
+    if farming.get_maze_substance_cost() != 16:
         raise AssertionError("maze cost did not apply the upgrade exponent")
 
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if simulator.clear_calls != 1:
         raise AssertionError("fresh maze farming did not clear exactly once")
@@ -252,23 +249,23 @@ def test_unlock_and_inventory_safeguards() -> None:
     locked = FarmSimulator(maze_level=0, weird_substance=100)
     locked.install()
 
-    if maze.get_maze_substance_cost() != 0:
+    if farming.get_maze_substance_cost() != 0:
         raise AssertionError("locked maze level produced a substance cost")
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if locked.events:
         raise AssertionError(f"locked maze mode performed actions: {locked.events}")
 
     insufficient = FarmSimulator(weird_substance=15)
     insufficient.install()
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if insufficient.events:
         raise AssertionError(f"insufficient inventory did not stop cleanly: {insufficient.events}")
 
     reserved = FarmSimulator(weird_substance=16)
     reserved.install()
-    maze.farm_mazes(128, 1)
+    farming.farm_mazes(128, 1)
 
     if reserved.events:
         raise AssertionError("maze mode spent the configured substance reserve")
@@ -279,14 +276,14 @@ def test_creation_checks_action_results() -> None:
 
     failed_plant = FarmSimulator(plant_result=False)
     failed_plant.install()
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if failed_plant.use_item_calls or failed_plant.solve_calls:
         raise AssertionError("maze mode continued after plant failure")
 
     failed_use = FarmSimulator(use_item_result=False)
     failed_use.install()
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if failed_use.solve_calls:
         raise AssertionError("maze mode continued after substance-use failure")
@@ -296,7 +293,7 @@ def test_gold_target_skips_farm() -> None:
     configure_maze_mode()
     simulator = FarmSimulator(gold=128)
     simulator.install()
-    maze.farm_mazes(128, 0)
+    farming.farm_mazes(128, 0)
 
     if simulator.events:
         raise AssertionError("gold target did not skip maze farming")
@@ -307,7 +304,7 @@ def test_partial_batch_reports_maze_progress() -> None:
     simulator = FarmSimulator(weird_substance=16)
     simulator.install()
 
-    if not maze.farm_mazes(128, 0):
+    if not farming.farm_mazes(128, 0):
         raise AssertionError("completed maze was reported as no progress")
 
     if simulator.solve_calls != 1:

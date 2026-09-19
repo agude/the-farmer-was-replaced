@@ -1,5 +1,5 @@
 from farm_config import GOLD_TARGET, WEIRD_SUBSTANCE_RESERVE
-from maze import farm_mazes
+from farming import farm_mazes
 
 
 farm_mazes(GOLD_TARGET, WEIRD_SUBSTANCE_RESERVE)
