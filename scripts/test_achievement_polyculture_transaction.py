@@ -52,6 +52,8 @@ class TransactionSimulator:
         self.mature = True
         self.fail_companion_plant = False
         self.fail_harvest = False
+        self.water_use_calls = 0
+        self.fail_water_call = None
         self.messages = []
         self.tick_count = 0
         self.water = {}
@@ -96,6 +98,11 @@ class TransactionSimulator:
         return self.inventory.get(item, 0)
 
     def use_item(self, item) -> bool:
+        if item == Items.Water:
+            self.water_use_calls += 1
+            if self.water_use_calls == self.fail_water_call:
+                self.inventory[Items.Water] = 0
+                return False
         if self.inventory.get(item, 0) <= 0:
             return False
         self.inventory[item] -= 1
@@ -470,6 +477,24 @@ def test_polyculture_production_never_calls_clear() -> None:
         raise AssertionError("polyculture production uses farm-wide clear")
 
 
+def test_watering_races_are_nonfatal_for_both_modes() -> None:
+    for mode in (transaction.HAY_MODE, transaction.CARROT_MODE):
+        for failure_call in (1, 2):
+            simulator = TransactionSimulator(Entities.Carrot)
+            simulator.inventory[Items.Water] = 2
+            simulator.fail_water_call = failure_call
+            simulator.install()
+
+            if not transaction.perform_polculture_transaction(3, 3, mode):
+                raise AssertionError(f"Water race failed {mode} transaction on call {failure_call}")
+            if simulator.messages:
+                raise AssertionError(
+                    f"Water race produced a transaction failure: {simulator.messages}"
+                )
+            if simulator.water_use_calls < failure_call:
+                raise AssertionError("Water race did not reach its selected use_item call")
+
+
 class CarrotSequenceSimulator(TransactionSimulator):
     def __init__(self) -> None:
         super().__init__(Entities.Grass)
@@ -779,6 +804,7 @@ def main() -> None:
     test_conflicting_owned_primaries_are_replaced()
     test_primary_clear_failure_reports_observed_entity()
     test_polyculture_production_never_calls_clear()
+    test_watering_races_are_nonfatal_for_both_modes()
     test_all_companion_entity_types()
     test_ground_conversion_matches_requested_entity()
     test_newly_planted_entities_are_watered_once()

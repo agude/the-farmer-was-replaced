@@ -148,7 +148,8 @@ def water_after_planting() -> bool:
     if get_water() >= 1 or num_items(Items.Water) <= 0:
         return True
 
-    return use_item(Items.Water)
+    use_item(Items.Water)
+    return True
 
 
 def is_supported_companion_entity(entity) -> bool:

@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T19:25:37.081652+00:00"
+updated: "2026-09-19T19:27:14.661079+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Task 1 complete: commit 2915439 models normal all-Grass startup in the transaction simulator, keeps entity/ground/inventory/maturity/water/position state separate, preserves crop outputs, and adds deterministic one-shot plant/use_item inventory races. Focused polyculture/runner tests and elevated just check pass.
+Task 2 complete: commit 05fa7d0 makes primary setup reuse natural Grass, replace conflicting owned entities, ensure Carrot soil, and report primary clear failures. Focused polyculture/runner tests and elevated just check pass.
 
 ## Notes
 
@@ -208,3 +208,7 @@ Task 1 complete: commit 2915439 models normal all-Grass startup in the transacti
 ### 2026-09-19T19:25:37.081637+00:00
 
 Task 2 complete: commit 05fa7d0 makes primary setup reuse natural Grass, replace conflicting owned entities, ensure Carrot soil, and report primary clear failures. Focused polyculture/runner tests and elevated just check pass.
+
+### 2026-09-19T19:27:14.661065+00:00
+
+Task 3 complete: commit f0ca2ff makes optional Water failure nonfatal after successful primary or companion planting in both modes. Focused polyculture/runner tests and elevated just check pass.
