@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import farm_layout  # noqa: E402
+import field  # noqa: E402
 import regular_farming  # noqa: E402
 
 
@@ -28,7 +28,7 @@ class Entities:
     Carrot = "Carrot"
 
 
-farm_layout.Entities = Entities
+field.Entities = Entities
 
 WORLD_SIZE = 32
 visited_positions = []

@@ -1,6 +1,6 @@
 from farm_config import REGULAR_WATER_THRESHOLD
 from field import move_to
-from parallel_farming import dispatch_indexed_jobs
+from field import dispatch_indexed_jobs
 from field import plant_target_entity
 from field import water_if_dry
 

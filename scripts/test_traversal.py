@@ -17,7 +17,7 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 import cactus  # noqa: E402
 import pumpkins  # noqa: E402
 import sunflowers  # noqa: E402
-import traversal  # noqa: E402
+import field  # noqa: E402
 
 
 def expected_snake(start_x: int, start_y: int, width: int, height: int):
@@ -43,7 +43,7 @@ def test_snake_regions() -> None:
     ]
 
     for start_x, start_y, width, height, name in cases:
-        actual = traversal.get_snake_positions(start_x, start_y, width, height)
+        actual = field.get_snake_positions(start_x, start_y, width, height)
         expected = expected_snake(start_x, start_y, width, height)
 
         if actual != expected:
@@ -55,7 +55,7 @@ def test_snake_regions() -> None:
 
 def test_empty_regions() -> None:
     for width, height in ((0, 3), (3, 0), (-1, 2), (2, -1)):
-        if traversal.get_snake_positions(0, 0, width, height) != []:
+        if field.get_snake_positions(0, 0, width, height) != []:
             raise AssertionError("empty region returned positions")
 
 
@@ -65,13 +65,13 @@ def test_nearer_endpoint() -> None:
     def fake_distance(x: int, y: int) -> int:
         return distances[(x, y)]
 
-    if traversal.should_scan_forward([(0, 0), (3, 3)], fake_distance):
+    if field.should_scan_forward([(0, 0), (3, 3)], fake_distance):
         raise AssertionError("farther first endpoint was selected")
 
-    if not traversal.should_scan_forward([(1, 2), (4, 5)], fake_distance):
+    if not field.should_scan_forward([(1, 2), (4, 5)], fake_distance):
         raise AssertionError("equal endpoints did not preserve forward order")
 
-    if not traversal.should_scan_forward([], fake_distance):
+    if not field.should_scan_forward([], fake_distance):
         raise AssertionError("empty endpoint list was not handled")
 
 

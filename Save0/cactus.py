@@ -8,10 +8,10 @@ from farm_config import (
 )
 from fertilizing import fertilize_before_harvest
 from field import distance_to, move_to
-from parallel_farming import dispatch_indexed_jobs
+from field import dispatch_indexed_jobs
 from field import ensure_soil
-import traversal
-from traversal import get_snake_positions
+import field
+from field import get_snake_positions
 from field import water_if_dry
 
 
@@ -70,7 +70,7 @@ def get_cactus_positions():
 
 def should_scan_forward(positions) -> bool:
     # Return whether the first position is nearer than the last.
-    return traversal.should_scan_forward(positions, distance_to)
+    return field.should_scan_forward(positions, distance_to)
 
 
 def wait_for_cactuses(positions) -> bool:

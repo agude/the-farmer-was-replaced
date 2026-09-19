@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import farm_layout  # noqa: E402
+import field  # noqa: E402
 import sunflowers  # noqa: E402
 
 
@@ -33,7 +33,7 @@ class Items:
     Power = "Power"
 
 
-farm_layout.Entities = Entities
+field.Entities = Entities
 sunflowers.Entities = Entities
 sunflowers.Items = Items
 
@@ -336,23 +336,23 @@ def test_power_target_skips_cycle() -> None:
 
 
 def test_disabled_patch_falls_through_to_grass() -> None:
-    farm_layout.ENABLE_CACTUS_PATCH = True
-    farm_layout.ENABLE_PUMPKIN_PATCH = True
-    farm_layout.ENABLE_SUNFLOWER_PATCH = False
-    farm_layout.ENABLE_TREE_BUSH_STRIP = True
-    farm_layout.ENABLE_GRASS_STRIP = True
-    farm_layout.ENABLE_CARROT_FILL = True
+    field.ENABLE_CACTUS_PATCH = True
+    field.ENABLE_PUMPKIN_PATCH = True
+    field.ENABLE_SUNFLOWER_PATCH = False
+    field.ENABLE_TREE_BUSH_STRIP = True
+    field.ENABLE_GRASS_STRIP = True
+    field.ENABLE_CARROT_FILL = True
 
     positions = sunflowers.get_sunflower_positions()
 
     for x, y in positions:
-        if not farm_layout.is_sunflower_region(x, y):
+        if not field.is_sunflower_region(x, y):
             raise AssertionError("sunflower position is outside its geometry")
 
-        if farm_layout.target_entity_at(x, y) != Entities.Grass:
+        if field.target_entity_at(x, y) != Entities.Grass:
             raise AssertionError("disabled sunflower patch did not fall through")
 
-    farm_layout.ENABLE_SUNFLOWER_PATCH = True
+    field.ENABLE_SUNFLOWER_PATCH = True
 
 
 def main() -> None:

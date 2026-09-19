@@ -16,7 +16,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import farm_layout  # noqa: E402
+import field  # noqa: E402
 
 
 class Entities:
@@ -29,7 +29,7 @@ class Entities:
     Carrot = "Carrot"
 
 
-farm_layout.Entities = Entities
+field.Entities = Entities
 
 FEATURE_NAMES = (
     "ENABLE_CACTUS_PATCH",
@@ -45,7 +45,7 @@ WORLD_SIZE = 32
 
 def set_features(enabled_features: tuple[bool, ...]) -> None:
     for name, enabled in zip(FEATURE_NAMES, enabled_features, strict=True):
-        setattr(farm_layout, name, enabled)
+        setattr(field, name, enabled)
 
 
 def count_targets() -> Counter:
@@ -53,7 +53,7 @@ def count_targets() -> Counter:
 
     for x in range(WORLD_SIZE):
         for y in range(WORLD_SIZE):
-            targets.append(farm_layout.target_entity_at(x, y))
+            targets.append(field.target_entity_at(x, y))
 
     return Counter(targets)
 
@@ -192,9 +192,9 @@ def test_geometry_ignores_flags() -> None:
     for x, y in coordinates:
         expected_geometry.append(
             (
-                farm_layout.is_cactus_region(x, y),
-                farm_layout.is_pumpkin_region(x, y),
-                farm_layout.is_sunflower_region(x, y),
+                field.is_cactus_region(x, y),
+                field.is_pumpkin_region(x, y),
+                field.is_sunflower_region(x, y),
             )
         )
 
@@ -204,9 +204,9 @@ def test_geometry_ignores_flags() -> None:
         for index in range(len(coordinates)):
             x, y = coordinates[index]
             actual_geometry = (
-                farm_layout.is_cactus_region(x, y),
-                farm_layout.is_pumpkin_region(x, y),
-                farm_layout.is_sunflower_region(x, y),
+                field.is_cactus_region(x, y),
+                field.is_pumpkin_region(x, y),
+                field.is_sunflower_region(x, y),
             )
 
             if actual_geometry != expected_geometry[index]:

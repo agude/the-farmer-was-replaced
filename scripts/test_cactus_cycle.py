@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
-import parallel_farming  # noqa: E402
+import field  # noqa: E402
 
 
 class Entities:
@@ -61,8 +61,8 @@ class DispatchSimulator:
         self.events = []
 
     def install(self) -> None:
-        parallel_farming.spawn_drone = self.spawn_drone
-        parallel_farming.wait_for = self.wait_for
+        field.spawn_drone = self.spawn_drone
+        field.wait_for = self.wait_for
 
     def spawn_drone(self, function, job_value):
         self.events.append(("spawn", job_value))

@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import parallel_farming  # noqa: E402
+import field  # noqa: E402
 
 
 class Worker:
@@ -40,8 +40,8 @@ class DispatcherSimulator:
         self.events = []
 
     def install(self) -> None:
-        parallel_farming.spawn_drone = self.spawn_drone
-        parallel_farming.wait_for = self.wait_for
+        field.spawn_drone = self.spawn_drone
+        field.wait_for = self.wait_for
 
     def spawn_drone(self, function, job_value):
         spawn_index = self.spawn_attempts
@@ -78,7 +78,7 @@ def assert_dispatch(child_capacity: int, job_values: list[int], name: str) -> No
     simulator = DispatcherSimulator(child_capacity)
     simulator.install()
 
-    results = parallel_farming.dispatch_indexed_jobs(
+    results = field.dispatch_indexed_jobs(
         job_values,
         lambda job_value: record_job(simulator, job_value),
     )
@@ -113,7 +113,7 @@ def test_failed_spawn_runs_job_synchronously() -> None:
     simulator = DispatcherSimulator(5, failed_spawn_indexes=[2])
     simulator.install()
 
-    results = parallel_farming.dispatch_indexed_jobs(
+    results = field.dispatch_indexed_jobs(
         job_values,
         lambda job_value: record_job(simulator, job_value),
     )
@@ -137,7 +137,7 @@ def test_empty_dispatch() -> None:
     simulator = DispatcherSimulator(2)
     simulator.install()
 
-    results = parallel_farming.dispatch_indexed_jobs(
+    results = field.dispatch_indexed_jobs(
         [],
         lambda job_value: record_job(simulator, job_value),
     )
