@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T01:03:45.715743+00:00"
+updated: "2026-09-19T19:23:04.520469+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Static Tasks 1-6 implementation and audit complete: explicit unfavorable Carrot sequence with faithful Grass/Hay, Bush/Tree/Wood, and Carrot/Carrot yields; unique far-guard Hay supply ownership; live-cost replenishment and unsupported-input diagnostics; optional reset Water waits; corrected clear/harvest and maze-final-treasure mocks. Focused tests, git diff --check, and full just check pass. Task 7 remains unverified because no game, Steam, Wine, Godot, or simulator runtime is available in this workspace.
+Continuation revalidation: plan.md now records directly proven automated criteria for Tasks 1-6; the two pre-fix failure-process criteria remain unchecked because current-state evidence cannot prove historical execution. The explicit supply-tile no-direct-work test and full repository check pass. Runtime availability was rechecked; no Steam, Wine, Godot, game process, or simulator handle exists, so Task 7 result tables remain unfilled.
 
 ## Notes
 
@@ -200,3 +200,7 @@ Static Tasks 1-6 implementation and audit complete: explicit unfavorable Carrot 
 ### 2026-09-19T01:03:45.715730+00:00
 
 Continuation revalidation: plan.md now records directly proven automated criteria for Tasks 1-6; the two pre-fix failure-process criteria remain unchecked because current-state evidence cannot prove historical execution. The explicit supply-tile no-direct-work test and full repository check pass. Runtime availability was rechecked; no Steam, Wine, Godot, game process, or simulator handle exists, so Task 7 result tables remain unfilled.
+
+### 2026-09-19T19:23:04.520455+00:00
+
+Task 1 complete: commit 2915439 models normal all-Grass startup in the transaction simulator, keeps entity/ground/inventory/maturity/water/position state separate, preserves crop outputs, and adds deterministic one-shot plant/use_item inventory races. Focused polyculture/runner tests and elevated just check pass.

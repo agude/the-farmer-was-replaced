@@ -158,6 +158,249 @@ class TransactionSimulator:
         self.messages.append(message)
 
 
+class InventoryRaceHook:
+    def __init__(self, action, target, item, amount) -> None:
+        self.action = action
+        self.target = target
+        self.item = item
+        self.amount = amount
+        self.consumed = False
+
+    def consume(self, action, target, inventory) -> bool:
+        if self.consumed or action != self.action or target != self.target:
+            return False
+
+        inventory[self.item] = max(inventory.get(self.item, 0) - self.amount, 0)
+        self.consumed = True
+        return True
+
+
+class AllGrassFarmSimulator:
+    def __init__(self, world_size=8, inventory=None) -> None:
+        self.world_size = world_size
+        self.position = (0, 0)
+        self.entities = {}
+        self.grounds = {}
+        self.maturity = {}
+        self.water = {}
+        self.inventory = inventory if inventory is not None else {}
+        self.events = []
+        self.race_hook = None
+
+        for x in range(world_size):
+            for y in range(world_size):
+                position = (x, y)
+                self.entities[position] = Entities.Grass
+                self.grounds[position] = Grounds.Grassland
+                self.maturity[position] = True
+
+    def install(self) -> None:
+        transaction.Entities = Entities
+        transaction.Grounds = Grounds
+        transaction.Items = Items
+        planting.Entities = Entities
+        planting.Grounds = Grounds
+        transaction.get_entity_type = self.get_entity_type
+        transaction.get_ground_type = self.get_ground_type
+        planting.get_ground_type = self.get_ground_type
+        transaction.move_to = self.move_to
+        transaction.plant = self.plant
+        transaction.till = self.till
+        planting.till = self.till
+        transaction.can_harvest = self.can_harvest
+        transaction.harvest = self.harvest
+        transaction.get_water = self.get_water
+        transaction.num_items = self.num_items
+        transaction.use_item = self.use_item
+        transaction.get_cost = self.get_cost
+
+    def set_inventory_race(self, action, target, item, amount=1) -> None:
+        self.race_hook = InventoryRaceHook(action, target, item, amount)
+
+    def move_to(self, x: int, y: int) -> None:
+        self.position = (x, y)
+        self.events.append(("move", self.position))
+
+    def get_entity_type(self):
+        return self.entities.get(self.position)
+
+    def get_ground_type(self):
+        return self.grounds.get(self.position)
+
+    def get_water(self) -> int:
+        return self.water.get(self.position, 0)
+
+    def num_items(self, item) -> int:
+        return self.inventory.get(item, 0)
+
+    def get_cost(self, entity):
+        if entity == Entities.Carrot:
+            return {Items.Hay: 1}
+        return {}
+
+    def consume_race_before(self, action, target) -> None:
+        if self.race_hook is not None and self.race_hook.consume(action, target, self.inventory):
+            self.events.append(("race-consume", action, target))
+
+    def plant(self, entity) -> bool:
+        self.consume_race_before("plant", entity)
+        self.events.append(("plant", self.position, entity))
+
+        for item, amount in self.get_cost(entity).items():
+            if self.inventory.get(item, 0) < amount:
+                return False
+            self.inventory[item] -= amount
+
+        self.entities[self.position] = entity
+        self.maturity[self.position] = False
+        return True
+
+    def use_item(self, item) -> bool:
+        self.consume_race_before("use_item", item)
+        if self.inventory.get(item, 0) <= 0:
+            return False
+
+        self.inventory[item] -= 1
+        self.water[self.position] = 1
+        self.events.append(("water", self.position))
+        return True
+
+    def till(self) -> None:
+        self.events.append(("till", self.position))
+        if self.get_ground_type() == Grounds.Grassland:
+            self.grounds[self.position] = Grounds.Soil
+            if self.entities.get(self.position) == Entities.Grass:
+                self.entities.pop(self.position)
+                self.maturity.pop(self.position)
+            return
+
+        self.grounds[self.position] = Grounds.Grassland
+
+    def can_harvest(self) -> bool:
+        return self.maturity.get(self.position, False) and self.get_entity_type() in (
+            Entities.Grass,
+            Entities.Bush,
+            Entities.Tree,
+            Entities.Carrot,
+        )
+
+    def harvest(self) -> bool:
+        entity = self.get_entity_type()
+        self.events.append(("harvest", self.position))
+        if entity is None:
+            return False
+
+        if self.maturity.get(self.position, False):
+            output_items = {
+                Entities.Grass: Items.Hay,
+                Entities.Bush: Items.Wood,
+                Entities.Tree: Items.Wood,
+                Entities.Carrot: Items.Carrot,
+            }
+            output_item = output_items[entity]
+            self.inventory[output_item] = self.inventory.get(output_item, 0) + 1
+
+        self.entities.pop(self.position, None)
+        self.maturity.pop(self.position, None)
+        return True
+
+
+def test_all_grass_startup_preserves_independent_tile_state() -> None:
+    inventory = {Items.Hay: 2}
+    simulator = AllGrassFarmSimulator(inventory=inventory)
+
+    if len(simulator.entities) != 64:
+        raise AssertionError("all-Grass startup did not model every 8x8 tile")
+    if any(entity != Entities.Grass for entity in simulator.entities.values()):
+        raise AssertionError("all-Grass startup contains an empty tile")
+
+    simulator.move_to(2, 5)
+    if simulator.get_ground_type() != Grounds.Grassland:
+        raise AssertionError("natural Grass did not start on Grassland")
+    if simulator.get_entity_type() != Entities.Grass:
+        raise AssertionError("natural Grass was not attached to its coordinate")
+    if simulator.get_water() != 0:
+        raise AssertionError("water state leaked into startup tiles")
+    if simulator.num_items(Items.Hay) != 2:
+        raise AssertionError("inventory state is not independent from tile state")
+
+    simulator.maturity[simulator.position] = False
+    if simulator.can_harvest():
+        raise AssertionError("maturity state did not control harvest readiness")
+    if simulator.get_entity_type() != Entities.Grass:
+        raise AssertionError("maturity update changed entity state")
+
+
+def test_all_grass_tilling_and_harvesting_are_tile_local() -> None:
+    simulator = AllGrassFarmSimulator(inventory={Items.Hay: 0})
+
+    simulator.move_to(1, 1)
+    simulator.till()
+    if simulator.get_ground_type() != Grounds.Soil:
+        raise AssertionError("tilling did not convert the current tile to Soil")
+    if simulator.get_entity_type() is not None:
+        raise AssertionError("tilling did not remove natural Grass from the current tile")
+
+    simulator.move_to(2, 2)
+    if simulator.get_entity_type() != Entities.Grass:
+        raise AssertionError("tilling modified a different tile")
+    if not simulator.harvest():
+        raise AssertionError("natural Grass could not be harvested")
+    if simulator.inventory[Items.Hay] != 1:
+        raise AssertionError("Grass did not produce Hay")
+    if simulator.get_entity_type() is not None:
+        raise AssertionError("harvesting did not clear only the current tile")
+    if simulator.grounds[(1, 1)] != Grounds.Soil:
+        raise AssertionError("harvesting changed a previously tilled tile")
+
+
+def test_all_grass_harvest_outputs_match_entities() -> None:
+    simulator = AllGrassFarmSimulator(inventory={Items.Hay: 0, Items.Wood: 0, Items.Carrot: 0})
+    expected_outputs = (
+        (Entities.Bush, Items.Wood),
+        (Entities.Tree, Items.Wood),
+        (Entities.Carrot, Items.Carrot),
+    )
+    output_counts = {Items.Wood: 0, Items.Carrot: 0}
+
+    for index, (entity, output_item) in enumerate(expected_outputs, start=1):
+        position = (index, 0)
+        simulator.entities[position] = entity
+        simulator.maturity[position] = True
+        simulator.move_to(*position)
+        if not simulator.harvest():
+            raise AssertionError(f"{entity} could not be harvested")
+        output_counts[output_item] += 1
+        if simulator.inventory[output_item] != output_counts[output_item]:
+            raise AssertionError(f"{entity} produced the wrong output")
+
+
+def test_inventory_race_hook_runs_at_action_boundary() -> None:
+    simulator = AllGrassFarmSimulator(inventory={Items.Hay: 1, Items.Water: 1})
+    simulator.move_to(3, 3)
+    simulator.till()
+    simulator.set_inventory_race("plant", Entities.Carrot, Items.Hay)
+
+    if simulator.plant(Entities.Carrot):
+        raise AssertionError("Carrot plant race did not consume the shared Hay")
+    if simulator.inventory[Items.Hay] != 0:
+        raise AssertionError("plant race did not consume inventory immediately before plant")
+    if simulator.events[-2:] != [
+        ("race-consume", "plant", Entities.Carrot),
+        ("plant", (3, 3), Entities.Carrot),
+    ]:
+        raise AssertionError("plant race hook did not run at the plant boundary")
+
+    simulator.move_to(4, 4)
+    simulator.set_inventory_race("use_item", Items.Water, Items.Water)
+    if simulator.use_item(Items.Water):
+        raise AssertionError("Water use race did not consume the shared Water")
+    if simulator.get_water() != 0:
+        raise AssertionError("failed Water use changed tile water state")
+    if simulator.events[-1] != ("race-consume", "use_item", Items.Water):
+        raise AssertionError("use_item race hook did not run at the use boundary")
+
+
 class CarrotSequenceSimulator(TransactionSimulator):
     def __init__(self) -> None:
         super().__init__(Entities.Grass)
@@ -458,6 +701,10 @@ def test_unsupported_carrot_input_reports_replenishment_phase() -> None:
 
 
 def main() -> None:
+    test_all_grass_startup_preserves_independent_tile_state()
+    test_all_grass_tilling_and_harvesting_are_tile_local()
+    test_all_grass_harvest_outputs_match_entities()
+    test_inventory_race_hook_runs_at_action_boundary()
     test_all_companion_entity_types()
     test_ground_conversion_matches_requested_entity()
     test_newly_planted_entities_are_watered_once()
