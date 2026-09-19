@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_polyculture as transaction  # noqa: E402
+import goals as transaction  # noqa: E402
 import field  # noqa: E402
 
 
@@ -529,7 +529,8 @@ def test_primary_clear_failure_reports_observed_entity() -> None:
 
 
 def test_polyculture_production_never_calls_clear() -> None:
-    source = (SAVE_DIRECTORY / "achievement_polyculture.py").read_text()
+    source = (SAVE_DIRECTORY / "goals.py").read_text()
+    source = source.split("# Hay Master and Carrot Master polyculture goals", 1)[1]
     if "clear(" in source:
         raise AssertionError("polyculture production uses farm-wide clear")
 

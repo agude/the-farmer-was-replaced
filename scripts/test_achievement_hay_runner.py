@@ -47,9 +47,9 @@ def test_runner_delegates_hay_mode() -> None:
     expected_imports = {
         ("goals", "get_item_delta"),
         ("goals", "start_item_measurement"),
-        ("achievement_polyculture", "HAY_MODE"),
-        ("achievement_polyculture", "can_fund_hay_startup"),
-        ("achievement_polyculture", "run_polculture_workers"),
+        ("goals", "HAY_MODE"),
+        ("goals", "can_fund_hay_startup"),
+        ("goals", "run_polculture_workers"),
     }
     if imports != expected_imports:
         raise AssertionError(f"Hay runner imports changed: {imports}")

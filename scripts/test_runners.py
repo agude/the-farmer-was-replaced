@@ -20,11 +20,11 @@ RUNNERS = {
     "run_pumpkins.py": ("farming", "farm_pumpkin_cycle"),
     "run_sunflowers.py": ("farming", "farm_sunflower_cycle"),
     "run_achievement_hay.py": (
-        "achievement_polyculture",
+        "goals",
         "run_polculture_workers",
     ),
     "run_achievement_carrots.py": (
-        "achievement_polyculture",
+        "goals",
         "run_polculture_workers",
     ),
     "run_achievement_maze.py": (

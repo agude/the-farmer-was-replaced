@@ -16,7 +16,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 RUNNER = SAVE_DIRECTORY / "run_achievement_carrots.py"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_polyculture as polyculture  # noqa: E402
+import goals as polyculture  # noqa: E402
 
 
 class Entities:
@@ -141,9 +141,9 @@ def test_runner_delegates_carrot_mode_and_preflights() -> None:
     expected_imports = {
         ("goals", "get_item_delta"),
         ("goals", "start_item_measurement"),
-        ("achievement_polyculture", "CARROT_MODE"),
-        ("achievement_polyculture", "can_fund_carrot_startup"),
-        ("achievement_polyculture", "run_polculture_workers"),
+        ("goals", "CARROT_MODE"),
+        ("goals", "can_fund_carrot_startup"),
+        ("goals", "run_polculture_workers"),
     }
     if imports != expected_imports:
         raise AssertionError(f"Carrot runner imports changed: {imports}")

@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_polyculture as layout  # noqa: E402
+import goals as layout  # noqa: E402
 
 
 def test_every_coordinate_has_one_role() -> None:

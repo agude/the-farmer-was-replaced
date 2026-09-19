@@ -19,7 +19,6 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 IMPLEMENTATION_MODULES = (
     "farming",
     "goals",
-    "achievement_polyculture",
     "achievement_maze",
     "reset_farmers",
     "reset_progression",

@@ -2,9 +2,9 @@
 
 from goals import get_item_delta
 from goals import start_item_measurement
-from achievement_polyculture import CARROT_MODE
-from achievement_polyculture import can_fund_carrot_startup
-from achievement_polyculture import run_polculture_workers
+from goals import CARROT_MODE
+from goals import can_fund_carrot_startup
+from goals import run_polculture_workers
 
 
 starting_carrots = start_item_measurement(Items.Carrot)
