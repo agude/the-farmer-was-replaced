@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T19:23:04.520469+00:00"
+updated: "2026-09-19T19:25:37.081652+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Continuation revalidation: plan.md now records directly proven automated criteria for Tasks 1-6; the two pre-fix failure-process criteria remain unchecked because current-state evidence cannot prove historical execution. The explicit supply-tile no-direct-work test and full repository check pass. Runtime availability was rechecked; no Steam, Wine, Godot, game process, or simulator handle exists, so Task 7 result tables remain unfilled.
+Task 1 complete: commit 2915439 models normal all-Grass startup in the transaction simulator, keeps entity/ground/inventory/maturity/water/position state separate, preserves crop outputs, and adds deterministic one-shot plant/use_item inventory races. Focused polyculture/runner tests and elevated just check pass.
 
 ## Notes
 
@@ -204,3 +204,7 @@ Continuation revalidation: plan.md now records directly proven automated criteri
 ### 2026-09-19T19:23:04.520455+00:00
 
 Task 1 complete: commit 2915439 models normal all-Grass startup in the transaction simulator, keeps entity/ground/inventory/maturity/water/position state separate, preserves crop outputs, and adds deterministic one-shot plant/use_item inventory races. Focused polyculture/runner tests and elevated just check pass.
+
+### 2026-09-19T19:25:37.081637+00:00
+
+Task 2 complete: commit 05fa7d0 makes primary setup reuse natural Grass, replace conflicting owned entities, ensure Carrot soil, and report primary clear failures. Focused polyculture/runner tests and elevated just check pass.

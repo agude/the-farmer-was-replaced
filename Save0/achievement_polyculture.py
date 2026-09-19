@@ -273,7 +273,10 @@ def establish_primary(primary_x: int, primary_y: int, primary_entity) -> bool:
         return True
 
     if current_entity != None:
-        return False
+        # An unguarded harvest intentionally clears the owned primary tile.
+        harvest()
+        if get_entity_type() != None:
+            return False
 
     return plant_primary_for_transaction(primary_x, primary_y, primary_entity)
 

@@ -51,6 +51,7 @@ class TransactionSimulator:
         self.companion_reads = 0
         self.mature = True
         self.fail_companion_plant = False
+        self.fail_harvest = False
         self.messages = []
         self.tick_count = 0
         self.water = {}
@@ -142,6 +143,8 @@ class TransactionSimulator:
 
     def harvest(self) -> bool:
         self.events.append(("harvest", self.position))
+        if self.fail_harvest:
+            return False
         if self.get_entity_type() is None:
             return False
 
@@ -399,6 +402,72 @@ def test_inventory_race_hook_runs_at_action_boundary() -> None:
         raise AssertionError("failed Water use changed tile water state")
     if simulator.events[-1] != ("race-consume", "use_item", Items.Water):
         raise AssertionError("use_item race hook did not run at the use boundary")
+
+
+def test_hay_primary_reuses_natural_grass() -> None:
+    simulator = TransactionSimulator(Entities.Grass)
+    simulator.entities[(3, 3)] = Entities.Grass
+    simulator.install()
+    simulator.move_to(3, 3)
+
+    if not transaction.establish_primary(3, 3, Entities.Grass):
+        raise AssertionError("Hay primary did not reuse natural Grass")
+    if any(event[0] in ("harvest", "till") for event in simulator.events):
+        raise AssertionError("Hay primary setup modified an already suitable tile")
+
+
+def test_carrot_primary_converts_natural_grass() -> None:
+    simulator = TransactionSimulator(Entities.Grass)
+    simulator.entities[(3, 3)] = Entities.Grass
+    simulator.install()
+    simulator.move_to(3, 3)
+
+    if not transaction.establish_primary(3, 3, Entities.Carrot):
+        raise AssertionError("Carrot primary did not clear natural Grass")
+    if simulator.entities.get((3, 3)) != Entities.Carrot:
+        raise AssertionError("Carrot primary was not planted")
+    if simulator.grounds.get((3, 3)) != Grounds.Soil:
+        raise AssertionError("Carrot primary did not ensure Soil")
+    if [event[0] for event in simulator.events].count("harvest") != 1:
+        raise AssertionError("Carrot primary did not clear natural Grass exactly once")
+
+
+def test_conflicting_owned_primaries_are_replaced() -> None:
+    for conflicting_entity in (Entities.Bush, Entities.Tree, Entities.Carrot):
+        simulator = TransactionSimulator(conflicting_entity)
+        simulator.entities[(3, 3)] = conflicting_entity
+        simulator.install()
+        simulator.move_to(3, 3)
+
+        if not transaction.establish_primary(3, 3, Entities.Grass):
+            raise AssertionError(f"{conflicting_entity} primary was not replaceable")
+        if simulator.entities.get((3, 3)) != Entities.Grass:
+            raise AssertionError(f"{conflicting_entity} primary was not replaced")
+        harvests = [event for event in simulator.events if event == ("harvest", (3, 3))]
+        if len(harvests) != 1:
+            raise AssertionError(f"{conflicting_entity} primary was not cleared once")
+
+
+def test_primary_clear_failure_reports_observed_entity() -> None:
+    simulator = TransactionSimulator(Entities.Bush)
+    simulator.entities[(3, 3)] = Entities.Bush
+    simulator.fail_harvest = True
+    simulator.install()
+
+    if transaction.perform_polculture_transaction(3, 3, transaction.HAY_MODE):
+        raise AssertionError("failed primary clear reported success")
+    if len(simulator.messages) != 1:
+        raise AssertionError(f"primary clear failure was not reported once: {simulator.messages}")
+    message = simulator.messages[0]
+    for expected in ("primary=(3,3)", "expected=Grass", "observed=Bush", "phase=primary-setup"):
+        if expected not in message:
+            raise AssertionError(f"primary clear diagnostic omitted {expected}: {message}")
+
+
+def test_polyculture_production_never_calls_clear() -> None:
+    source = (SAVE_DIRECTORY / "achievement_polyculture.py").read_text()
+    if "clear(" in source:
+        raise AssertionError("polyculture production uses farm-wide clear")
 
 
 class CarrotSequenceSimulator(TransactionSimulator):
@@ -705,6 +774,11 @@ def main() -> None:
     test_all_grass_tilling_and_harvesting_are_tile_local()
     test_all_grass_harvest_outputs_match_entities()
     test_inventory_race_hook_runs_at_action_boundary()
+    test_hay_primary_reuses_natural_grass()
+    test_carrot_primary_converts_natural_grass()
+    test_conflicting_owned_primaries_are_replaced()
+    test_primary_clear_failure_reports_observed_entity()
+    test_polyculture_production_never_calls_clear()
     test_all_companion_entity_types()
     test_ground_conversion_matches_requested_entity()
     test_newly_planted_entities_are_watered_once()
