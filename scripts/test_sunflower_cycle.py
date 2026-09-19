@@ -15,16 +15,16 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import field  # noqa: E402
-import sunflowers  # noqa: E402
+import farming  # noqa: E402
 
 
 class Items:
     Power = "Power"
 
 
-sunflowers.Items = Items
-sunflowers.POWER_TARGET = 1000
-REAL_GROW_SUNFLOWER_ROW = sunflowers.grow_sunflower_row
+farming.Items = Items
+farming.POWER_TARGET = 1000
+REAL_GROW_SUNFLOWER_ROW = farming.grow_sunflower_row
 recorded_rows = []
 harvested_positions = []
 replanted_positions = []
@@ -43,7 +43,7 @@ def row_measurements(row_y: int):
 
     for x in range(4):
         petals = PETALS_BY_ROW[row_y][x]
-        buckets[petals - sunflowers.SUNFLOWER_MIN_PETALS].append((x, row_y))
+        buckets[petals - farming.SUNFLOWER_MIN_PETALS].append((x, row_y))
 
     return buckets
 
@@ -105,11 +105,11 @@ def install_recorded_cycle(child_capacity: int) -> DispatchSimulator:
     recorded_rows.clear()
     harvested_positions.clear()
     replanted_positions.clear()
-    sunflowers.get_world_size = lambda: 4
-    sunflowers.num_items = lambda item: 0
-    sunflowers.grow_sunflower_row = record_row
-    sunflowers.harvest_sunflower_position = record_harvest
-    sunflowers.replant_sunflower_position = record_replant
+    farming.get_world_size = lambda: 4
+    farming.num_items = lambda item: 0
+    farming.grow_sunflower_row = record_row
+    farming.harvest_sunflower_position = record_harvest
+    farming.replant_sunflower_position = record_replant
     return simulator
 
 
@@ -127,7 +127,7 @@ def test_full_cycle_orders_and_replants() -> None:
     for child_capacity in (0, 2, 8):
         simulator = install_recorded_cycle(child_capacity)
 
-        if not sunflowers.farm_sunflower_cycle():
+        if not farming.farm_sunflower_cycle():
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         if sorted(recorded_rows) != [0, 1, 2, 3]:
@@ -159,7 +159,7 @@ def test_measurements_keep_all_rows() -> None:
     for row_y in range(4):
         row_data.append(row_measurements(row_y))
 
-    combined = sunflowers.combine_row_measurements(row_data)
+    combined = farming.combine_row_measurements(row_data)
     positions = []
     for bucket in combined:
         for position in bucket:
@@ -178,8 +178,8 @@ def test_failed_row_stops_before_harvest() -> None:
 
         return row_measurements(row_y)
 
-    sunflowers.grow_sunflower_row = fail_row
-    if sunflowers.farm_sunflower_cycle():
+    farming.grow_sunflower_row = fail_row
+    if farming.farm_sunflower_cycle():
         raise AssertionError("failed sunflower row reported cycle success")
 
     if harvested_positions or replanted_positions:
@@ -191,9 +191,9 @@ def test_failed_row_stops_before_harvest() -> None:
 
 def test_full_cycle_ignores_static_target() -> None:
     install_recorded_cycle(2)
-    sunflowers.num_items = lambda item: sunflowers.POWER_TARGET
+    farming.num_items = lambda item: farming.POWER_TARGET
 
-    if not sunflowers.farm_sunflower_cycle():
+    if not farming.farm_sunflower_cycle():
         raise AssertionError("full-field cycle stopped at the static target")
 
     if sorted(recorded_rows) != [0, 1, 2, 3]:
@@ -201,12 +201,12 @@ def test_full_cycle_ignores_static_target() -> None:
 
 
 def test_real_row_returns_on_failed_plant() -> None:
-    sunflowers.grow_sunflower_row = REAL_GROW_SUNFLOWER_ROW
-    sunflowers.get_world_size = lambda: 1
-    sunflowers.move_to = lambda x, y: None
-    sunflowers.prepare_sunflower_tile = lambda: False
+    farming.grow_sunflower_row = REAL_GROW_SUNFLOWER_ROW
+    farming.get_world_size = lambda: 1
+    farming.move_to = lambda x, y: None
+    farming.prepare_sunflower_tile = lambda: False
 
-    if sunflowers.grow_sunflower_row(0) is not None:
+    if farming.grow_sunflower_row(0) is not None:
         raise AssertionError("failed sunflower plant entered measurement")
 
 

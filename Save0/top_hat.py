@@ -13,7 +13,7 @@ from resource_costs import (
     get_required_inventory,
     get_top_hat_cost,
 )
-from sunflowers import farm_sunflower_cycle
+from farming import farm_sunflower_cycle
 from farming import farm_tree_cycle
 
 

@@ -15,7 +15,6 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import farming  # noqa: E402
-import sunflowers  # noqa: E402
 import field  # noqa: E402
 
 
@@ -93,20 +92,20 @@ def test_existing_patch_order() -> None:
             "pumpkin",
         ),
         (
-            sunflowers,
-            sunflowers.SUNFLOWER_START_X,
-            sunflowers.SUNFLOWER_START_Y,
-            sunflowers.SUNFLOWER_WIDTH,
-            sunflowers.SUNFLOWER_HEIGHT,
+            farming,
+            farming.SUNFLOWER_START_X,
+            farming.SUNFLOWER_START_Y,
+            farming.SUNFLOWER_WIDTH,
+            farming.SUNFLOWER_HEIGHT,
             "sunflower",
         ),
     ):
         expected = expected_snake(start_x, start_y, width, height)
         if name == "cactus":
             actual = module.get_cactus_positions()
-        elif module is farming:
+        elif name == "pumpkin":
             actual = module.get_pumpkin_positions()
-        elif module is sunflowers:
+        elif name == "sunflower":
             actual = module.get_sunflower_positions()
 
         if actual != expected:

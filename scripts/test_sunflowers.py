@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import field  # noqa: E402
-import sunflowers  # noqa: E402
+import farming  # noqa: E402
 
 
 class Entities:
@@ -34,13 +34,13 @@ class Items:
 
 
 field.Entities = Entities
-sunflowers.Entities = Entities
-sunflowers.Items = Items
+farming.Entities = Entities
+farming.Items = Items
 
 
 class SunflowerSimulator:
     def __init__(self, petals_by_scan_order, scan_reverse: bool) -> None:
-        self.positions = sunflowers.get_sunflower_positions()
+        self.positions = farming.get_sunflower_positions()
 
         if len(self.positions) != len(petals_by_scan_order):
             raise AssertionError("petal fixture does not match patch area")
@@ -74,17 +74,17 @@ class SunflowerSimulator:
         self.measurement_count = 0
 
     def install(self) -> None:
-        sunflowers.distance_to = self.distance_to
-        sunflowers.move_to = self.move_to
-        sunflowers.get_entity_type = self.get_entity_type
-        sunflowers.plant = self.plant
-        sunflowers.harvest = self.harvest
-        sunflowers.measure = self.measure
-        sunflowers.can_harvest = self.can_harvest
-        sunflowers.water_if_dry = self.water_if_dry
-        sunflowers.ensure_soil = self.ensure_soil
-        sunflowers.num_items = self.num_items
-        sunflowers.use_item = self.use_item
+        farming.distance_to = self.distance_to
+        farming.move_to = self.move_to
+        farming.get_entity_type = self.get_entity_type
+        farming.plant = self.plant
+        farming.harvest = self.harvest
+        farming.measure = self.measure
+        farming.can_harvest = self.can_harvest
+        farming.water_if_dry = self.water_if_dry
+        farming.ensure_soil = self.ensure_soil
+        farming.num_items = self.num_items
+        farming.use_item = self.use_item
 
     def distance_to(self, x: int, y: int) -> int:
         if self.scan_reverse:
@@ -225,7 +225,7 @@ def assert_cycle(
         if record[0] == cycle_number:
             cycle_harvests.append(record)
 
-    expected_harvest_count = len(simulator.positions) - sunflowers.SUNFLOWER_MIN_REMAINING
+    expected_harvest_count = len(simulator.positions) - farming.SUNFLOWER_MIN_REMAINING
 
     if len(cycle_harvests) != expected_harvest_count:
         raise AssertionError(f"{name}: incorrect batch harvest size")
@@ -242,8 +242,8 @@ def assert_cycle(
 
     expected_harvest_positions = []
     for petals in range(
-        sunflowers.SUNFLOWER_MAX_PETALS,
-        sunflowers.SUNFLOWER_MIN_PETALS - 1,
+        farming.SUNFLOWER_MAX_PETALS,
+        farming.SUNFLOWER_MIN_PETALS - 1,
         -1,
     ):
         for position in measured_positions:
@@ -287,7 +287,7 @@ def assert_cycle(
 
 
 def test_patch_area() -> None:
-    area = sunflowers.SUNFLOWER_WIDTH * sunflowers.SUNFLOWER_HEIGHT
+    area = farming.SUNFLOWER_WIDTH * farming.SUNFLOWER_HEIGHT
 
     if area < 10:
         raise AssertionError(f"sunflower patch has too few tiles: {area}")
@@ -300,36 +300,34 @@ def test_cycle_in_both_scan_directions() -> None:
         simulator = SunflowerSimulator(petals, scan_reverse)
         simulator.install()
         simulator.start_cycle()
-        sunflowers.farm_sunflower_patch()
+        farming.farm_sunflower_patch()
         assert_cycle(
             simulator,
             1,
-            len(simulator.positions)
-            + len(simulator.positions)
-            - sunflowers.SUNFLOWER_MIN_REMAINING,
+            len(simulator.positions) + len(simulator.positions) - farming.SUNFLOWER_MIN_REMAINING,
             f"scan_reverse={scan_reverse}, cycle=1",
         )
 
         simulator.start_cycle()
-        sunflowers.farm_sunflower_patch()
+        farming.farm_sunflower_patch()
         assert_cycle(
             simulator,
             2,
-            len(simulator.positions) - sunflowers.SUNFLOWER_MIN_REMAINING,
+            len(simulator.positions) - farming.SUNFLOWER_MIN_REMAINING,
             f"scan_reverse={scan_reverse}, cycle=2",
         )
 
 
 def test_power_target_skips_cycle() -> None:
-    petals = [7] * (sunflowers.SUNFLOWER_WIDTH * sunflowers.SUNFLOWER_HEIGHT)
+    petals = [7] * (farming.SUNFLOWER_WIDTH * farming.SUNFLOWER_HEIGHT)
     simulator = SunflowerSimulator(petals, False)
-    simulator.power = sunflowers.POWER_TARGET
+    simulator.power = farming.POWER_TARGET
     simulator.install()
 
-    if sunflowers.needs_power():
+    if farming.needs_power():
         raise AssertionError("power target did not stop sunflower farming")
 
-    sunflowers.farm_sunflower_patch()
+    farming.farm_sunflower_patch()
 
     if simulator.events:
         raise AssertionError(f"power target still ran a sunflower cycle: {simulator.events}")
@@ -343,7 +341,7 @@ def test_disabled_patch_falls_through_to_grass() -> None:
     field.ENABLE_GRASS_STRIP = True
     field.ENABLE_CARROT_FILL = True
 
-    positions = sunflowers.get_sunflower_positions()
+    positions = farming.get_sunflower_positions()
 
     for x, y in positions:
         if not field.is_sunflower_region(x, y):

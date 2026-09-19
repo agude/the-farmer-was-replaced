@@ -16,7 +16,6 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import farming  # noqa: E402
 import field  # noqa: E402
-import sunflowers  # noqa: E402
 
 
 class Entities:
@@ -39,7 +38,7 @@ field.Entities = Entities
 field.Grounds = Grounds
 farming.Entities = Entities
 farming.Entities = Entities
-sunflowers.Entities = Entities
+farming.Entities = Entities
 
 
 class PlantSimulator:
@@ -65,10 +64,10 @@ class PlantSimulator:
         farming.get_entity_type = self.get_entity_type
         farming.water_if_dry = self.water_if_dry
 
-        sunflowers.ensure_soil = self.ensure_soil
-        sunflowers.plant = self.plant
-        sunflowers.get_entity_type = self.get_entity_type
-        sunflowers.water_if_dry = self.water_if_dry
+        farming.ensure_soil = self.ensure_soil
+        farming.plant = self.plant
+        farming.get_entity_type = self.get_entity_type
+        farming.water_if_dry = self.water_if_dry
 
     def get_entity_type(self):
         return self.entity
@@ -182,7 +181,7 @@ def test_crop_plant_helpers_propagate_failure() -> None:
     if farming.plant_pumpkin():
         raise AssertionError("failed pumpkin planting reported success")
 
-    if sunflowers.plant_sunflower():
+    if farming.plant_sunflower():
         raise AssertionError("failed sunflower planting reported success")
 
     if simulator.water_calls != 0:
@@ -199,12 +198,12 @@ def test_readiness_stops_after_failed_plant() -> None:
     if farming.maintain_cactus_tile() is not None:
         raise AssertionError("failed cactus replacement did not return failure")
 
-    if sunflowers.prepare_sunflower_tile():
+    if farming.prepare_sunflower_tile():
         raise AssertionError("failed sunflower preparation reported success")
 
     farming.distance_to = lambda x, y: 0
     farming.distance_to = lambda x, y: 0
-    sunflowers.distance_to = lambda x, y: 0
+    farming.distance_to = lambda x, y: 0
     farming.move_to = lambda x, y: None
     if farming.wait_for_positions([(0, 0)]):
         raise AssertionError("pumpkin readiness loop ignored failed planting")
@@ -213,8 +212,8 @@ def test_readiness_stops_after_failed_plant() -> None:
     if farming.wait_for_cactuses([(0, 0)]):
         raise AssertionError("cactus readiness loop ignored failed planting")
 
-    sunflowers.move_to = lambda x, y: None
-    if sunflowers.plant_and_measure_sunflowers([(0, 0)]) is not None:
+    farming.move_to = lambda x, y: None
+    if farming.plant_and_measure_sunflowers([(0, 0)]) is not None:
         raise AssertionError("sunflower preparation loop ignored failed planting")
 
 

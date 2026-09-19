@@ -18,7 +18,7 @@ RUNNERS = {
     "run_trees.py": ("farming", "farm_tree_cycle"),
     "run_cactus.py": ("farming", "farm_cactus_patch"),
     "run_pumpkins.py": ("farming", "farm_pumpkin_cycle"),
-    "run_sunflowers.py": ("sunflowers", "farm_sunflower_cycle"),
+    "run_sunflowers.py": ("farming", "farm_sunflower_cycle"),
     "run_achievement_hay.py": (
         "achievement_polyculture",
         "run_polculture_workers",
