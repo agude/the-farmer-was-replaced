@@ -44,6 +44,7 @@ def install_cost_simulator(inventory: dict[str, int]) -> None:
         Entities.Tree: {Items.Wood: 1},
     }[entity]
     polyculture.num_items = lambda item: inventory.get(item, 0)
+    polyculture.quick_print = lambda _message: None
 
 
 def test_startup_requirement_uses_worst_dynamic_companion() -> None:
@@ -56,9 +57,13 @@ def test_startup_requirement_uses_worst_dynamic_companion() -> None:
     if not polyculture.can_fund_carrot_startup(32):
         raise AssertionError("exact startup budget was rejected")
 
+    messages = []
+    polyculture.quick_print = messages.append
     inventory[Items.Wood] = 1
     if polyculture.can_fund_carrot_startup(32):
         raise AssertionError("underfunded startup batch was accepted")
+    if len(messages) != 1 or "item=Wood" not in messages[0]:
+        raise AssertionError(f"Carrot startup shortage omitted its item: {messages}")
 
 
 def test_transaction_requirement_covers_every_live_cost_item() -> None:
@@ -92,6 +97,25 @@ def test_startup_requirement_includes_live_carrot_seed_cost() -> None:
     required = polyculture.get_carrot_startup_requirements(32)
     if required != {Items.Hay: 3, Items.Carrot: 6, Items.Wood: 1}:
         raise AssertionError(f"live Carrot seed cost was omitted: {required}")
+
+
+def test_hay_startup_uses_shared_live_cost_aggregation() -> None:
+    inventory = {Items.Hay: 2, Items.Wood: 2}
+    install_cost_simulator(inventory)
+
+    required = polyculture.get_hay_startup_requirements(32)
+    if required != {Items.Hay: 2, Items.Wood: 2}:
+        raise AssertionError(f"Hay startup cost did not use shared aggregation: {required}")
+    if not polyculture.can_fund_hay_startup(32):
+        raise AssertionError("exact Hay startup inventory was rejected")
+
+    messages = []
+    polyculture.quick_print = messages.append
+    inventory[Items.Hay] = 1
+    if polyculture.can_fund_hay_startup(32):
+        raise AssertionError("underfunded Hay startup inventory was accepted")
+    if len(messages) != 1 or "item=Hay" not in messages[0]:
+        raise AssertionError(f"Hay startup shortage omitted its item: {messages}")
 
 
 def get_runner_loop(tree: ast.Module) -> ast.While:
@@ -157,6 +181,7 @@ def main() -> None:
     test_startup_requirement_uses_worst_dynamic_companion()
     test_transaction_requirement_covers_every_live_cost_item()
     test_startup_requirement_includes_live_carrot_seed_cost()
+    test_hay_startup_uses_shared_live_cost_aggregation()
     test_runner_delegates_carrot_mode_and_preflights()
     print("Passed Carrot Master startup budget, mode, preflight, and runner tests")
 

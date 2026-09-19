@@ -48,10 +48,21 @@ def test_runner_delegates_hay_mode() -> None:
         ("achievement_metrics", "get_item_delta"),
         ("achievement_metrics", "start_item_measurement"),
         ("achievement_polyculture", "HAY_MODE"),
+        ("achievement_polyculture", "can_fund_hay_startup"),
         ("achievement_polyculture", "run_polculture_workers"),
     }
     if imports != expected_imports:
         raise AssertionError(f"Hay runner imports changed: {imports}")
+
+    preflight_calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "can_fund_hay_startup"
+    ]
+    if len(preflight_calls) != 1 or any(node in ast.walk(loop) for node in preflight_calls):
+        raise AssertionError("Hay startup preflight moved into the worker loop")
 
     worker_calls = [
         node

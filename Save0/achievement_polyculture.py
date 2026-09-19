@@ -803,12 +803,16 @@ def get_polculture_worker_jobs(world_size: int, mode):
     return jobs
 
 
-def get_carrot_startup_requirements(world_size: int):
-    jobs = get_polculture_worker_jobs(world_size, CARROT_MODE)
+def get_polculture_startup_requirements(world_size: int, mode):
+    jobs = get_polculture_worker_jobs(world_size, mode)
     if len(jobs) == 0:
         return None
 
-    primary_cost = get_cost(Entities.Carrot)
+    primary_entity = get_primary_entity(mode)
+    if primary_entity == None:
+        return None
+
+    primary_cost = get_cost(primary_entity)
     companion_costs = [
         get_cost(Entities.Grass),
         get_cost(Entities.Bush),
@@ -834,6 +838,51 @@ def get_carrot_startup_requirements(world_size: int):
     return required
 
 
+def get_carrot_startup_requirements(world_size: int):
+    return get_polculture_startup_requirements(world_size, CARROT_MODE)
+
+
+def get_hay_startup_requirements(world_size: int):
+    return get_polculture_startup_requirements(world_size, HAY_MODE)
+
+
+def report_startup_preflight_failure(mode, item, required, available) -> None:
+    quick_print(
+        "Polyculture startup preflight failed: mode="
+        + str(mode)
+        + " item="
+        + str(item)
+        + " required="
+        + str(required)
+        + " available="
+        + str(available)
+        + " phase=startup-preflight"
+    )
+
+
+def can_fund_polculture_startup(world_size: int, mode) -> bool:
+    required = get_polculture_startup_requirements(world_size, mode)
+    if required == None:
+        report_startup_preflight_failure(mode, None, None, None)
+        return False
+
+    for item in required:
+        available = num_items(item)
+        if available < required[item]:
+            report_startup_preflight_failure(mode, item, required[item], available)
+            return False
+
+    return True
+
+
+def can_fund_carrot_startup(world_size: int) -> bool:
+    return can_fund_polculture_startup(world_size, CARROT_MODE)
+
+
+def can_fund_hay_startup(world_size: int) -> bool:
+    return can_fund_polculture_startup(world_size, HAY_MODE)
+
+
 def get_carrot_transaction_requirements(primary_cost, companion_costs):
     required = {}
     companion_requirements = {}
@@ -857,18 +906,6 @@ def get_carrot_transaction_requirements(primary_cost, companion_costs):
             required[item] = companion_requirements[item]
 
     return required
-
-
-def can_fund_carrot_startup(world_size: int) -> bool:
-    required = get_carrot_startup_requirements(world_size)
-    if required == None:
-        return False
-
-    for item in required:
-        if num_items(item) < required[item]:
-            return False
-
-    return True
 
 
 def report_worker_result(result) -> None:
