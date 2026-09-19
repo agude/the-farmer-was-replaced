@@ -23,6 +23,17 @@ COMPANION_SETUP_SUCCESS = 1
 COMPANION_SETUP_RETRY = 0
 COMPANION_SETUP_FATAL = -1
 COMPANION_SETUP_REPORTED_FATAL = -2
+TRANSACTION_COMPLETE = 1
+TRANSACTION_RETRY = 0
+TRANSACTION_FATAL = -1
+RESULT_OUTCOME = 0
+RESULT_PRIMARY_X = 1
+RESULT_PRIMARY_Y = 2
+RESULT_MODE = 3
+RESULT_PHASE = 4
+RESULT_REPORTED = 5
+RETRY_DIAGNOSTIC_INTERVAL = 10
+MAX_CONSECUTIVE_RETRIES = 100
 
 
 def is_supported_mode(mode) -> bool:
@@ -489,16 +500,67 @@ def report_transaction_failure(
     return False
 
 
-def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool:
-    if not is_primary_tile(primary_x, primary_y, mode):
-        return report_transaction_failure(
+def make_transaction_result(
+    outcome,
+    primary_x: int,
+    primary_y: int,
+    mode,
+    phase,
+    reported=False,
+):
+    return (outcome, primary_x, primary_y, mode, phase, reported)
+
+
+def make_transaction_failure_result(
+    primary_x: int,
+    primary_y: int,
+    mode,
+    companion_x,
+    companion_y,
+    expected_entity,
+    observed_entity,
+    phase,
+    outcome,
+    report_failure,
+):
+    if report_failure:
+        report_transaction_failure(
             primary_x,
             primary_y,
+            companion_x,
+            companion_y,
+            expected_entity,
+            observed_entity,
+            phase,
+        )
+    return make_transaction_result(
+        outcome,
+        primary_x,
+        primary_y,
+        mode,
+        phase,
+        report_failure,
+    )
+
+
+def perform_polculture_transaction_result(
+    primary_x: int,
+    primary_y: int,
+    mode,
+    report_failure=False,
+):
+    if not is_primary_tile(primary_x, primary_y, mode):
+        return make_transaction_failure_result(
+            primary_x,
+            primary_y,
+            mode,
             None,
             None,
             get_primary_entity(mode),
             None,
             "primary-position",
+            TRANSACTION_FATAL,
+            report_failure,
         )
 
     primary_entity = get_primary_entity(mode)
@@ -513,42 +575,58 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
         )
         if primary_setup_result != PRIMARY_SETUP_SUCCESS:
             if primary_setup_result == PRIMARY_INPUT_FAILURE:
-                return False
-            return report_transaction_failure(
+                return make_transaction_result(
+                    TRANSACTION_FATAL,
+                    primary_x,
+                    primary_y,
+                    mode,
+                    "input-replenishment",
+                    True,
+                )
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 None,
                 None,
                 primary_entity,
                 get_entity_type(),
                 "primary-setup",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
         companion = get_transaction_companion(primary_x, primary_y, mode)
 
         if companion == None:
             if not can_harvest() or not harvest():
-                return report_transaction_failure(
+                return make_transaction_failure_result(
                     primary_x,
                     primary_y,
+                    mode,
                     None,
                     None,
                     None,
                     get_entity_type(),
                     "companion-request",
+                    TRANSACTION_RETRY,
+                    report_failure,
                 )
             continue
 
         if not companion:
             if not can_harvest() or not harvest():
-                return report_transaction_failure(
+                return make_transaction_failure_result(
                     primary_x,
                     primary_y,
+                    mode,
                     None,
                     None,
                     None,
                     get_entity_type(),
                     "companion-request",
+                    TRANSACTION_RETRY,
+                    report_failure,
                 )
             continue
 
@@ -564,68 +642,90 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
         )
         if companion_setup_result != COMPANION_SETUP_SUCCESS:
             if companion_setup_result == COMPANION_SETUP_REPORTED_FATAL:
-                return False
+                return make_transaction_result(
+                    TRANSACTION_FATAL,
+                    primary_x,
+                    primary_y,
+                    mode,
+                    "companion-setup",
+                    True,
+                )
             if companion_setup_result == COMPANION_SETUP_RETRY:
                 if _attempt < MAX_TRANSACTION_ATTEMPTS - 1:
                     move_to(primary_x, primary_y)
                     continue
-            return report_transaction_failure(
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 companion_x,
                 companion_y,
                 companion_entity,
                 get_entity_type(),
                 "companion-setup",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
         if not wait_for_companion_entity(companion_entity):
-            return report_transaction_failure(
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 companion_x,
                 companion_y,
                 companion_entity,
                 get_entity_type(),
                 "companion-readiness",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
         move_to(primary_x, primary_y)
 
         if not wait_for_primary(primary_entity):
-            return report_transaction_failure(
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 companion_x,
                 companion_y,
                 companion_entity,
                 get_entity_type(),
                 "primary-readiness",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
         if not harvest():
-            return report_transaction_failure(
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 companion_x,
                 companion_y,
                 companion_entity,
                 get_entity_type(),
                 "primary-harvest",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
         if mode == CARROT_MODE:
             move_to(companion_x, companion_y)
 
             if not wait_for_companion_harvest(companion_entity) or not harvest():
-                return report_transaction_failure(
+                return make_transaction_failure_result(
                     primary_x,
                     primary_y,
+                    mode,
                     companion_x,
                     companion_y,
                     companion_entity,
                     get_entity_type(),
                     "companion-harvest",
+                    TRANSACTION_RETRY,
+                    report_failure,
                 )
 
             move_to(primary_x, primary_y)
@@ -637,28 +737,52 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
         )
         if primary_replant_result != PRIMARY_SETUP_SUCCESS:
             if primary_replant_result == PRIMARY_INPUT_FAILURE:
-                return False
-            return report_transaction_failure(
+                return make_transaction_result(
+                    TRANSACTION_FATAL,
+                    primary_x,
+                    primary_y,
+                    mode,
+                    "input-replenishment",
+                    True,
+                )
+            return make_transaction_failure_result(
                 primary_x,
                 primary_y,
+                mode,
                 companion_x,
                 companion_y,
                 companion_entity,
                 get_entity_type(),
                 "primary-replant",
+                TRANSACTION_RETRY,
+                report_failure,
             )
 
-        return True
+        return make_transaction_result(
+            TRANSACTION_COMPLETE,
+            primary_x,
+            primary_y,
+            mode,
+            "complete",
+        )
 
-    return report_transaction_failure(
+    return make_transaction_failure_result(
         primary_x,
         primary_y,
+        mode,
         None,
         None,
         primary_entity,
         get_entity_type(),
         "retry-limit",
+        TRANSACTION_RETRY,
+        report_failure,
     )
+
+
+def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool:
+    result = perform_polculture_transaction_result(primary_x, primary_y, mode, True)
+    return result[RESULT_OUTCOME] == TRANSACTION_COMPLETE
 
 
 def get_polculture_worker_jobs(world_size: int, mode):
@@ -747,22 +871,86 @@ def can_fund_carrot_startup(world_size: int) -> bool:
     return True
 
 
-def run_polculture_worker_for_cycles(job, cycle_count: int) -> bool:
-    primary_x, primary_y, mode = job
+def report_worker_result(result) -> None:
+    if len(result) > RESULT_REPORTED and result[RESULT_REPORTED]:
+        return
 
+    quick_print(
+        "Polyculture worker failed: mode="
+        + str(result[RESULT_MODE])
+        + " primary=("
+        + str(result[RESULT_PRIMARY_X])
+        + ","
+        + str(result[RESULT_PRIMARY_Y])
+        + ") phase="
+        + str(result[RESULT_PHASE])
+    )
+
+
+def report_worker_retry(result, retry_count: int) -> None:
+    quick_print(
+        "Polyculture worker retry: mode="
+        + str(result[RESULT_MODE])
+        + " primary=("
+        + str(result[RESULT_PRIMARY_X])
+        + ","
+        + str(result[RESULT_PRIMARY_Y])
+        + ") phase="
+        + str(result[RESULT_PHASE])
+        + " retry="
+        + str(retry_count)
+    )
+
+
+def run_polculture_worker_until_complete(job) -> bool:
+    primary_x, primary_y, mode = job
+    retry_count = 0
+
+    while True:
+        result = perform_polculture_transaction_result(primary_x, primary_y, mode)
+        outcome = result[RESULT_OUTCOME]
+
+        if outcome == TRANSACTION_COMPLETE:
+            return True
+
+        if outcome == TRANSACTION_FATAL:
+            report_worker_result(result)
+            return False
+
+        retry_count += 1
+        if retry_count > MAX_CONSECUTIVE_RETRIES:
+            quick_print(
+                "Polyculture worker retry limit: mode="
+                + str(mode)
+                + " primary=("
+                + str(primary_x)
+                + ","
+                + str(primary_y)
+                + ") phase="
+                + str(result[RESULT_PHASE])
+                + " retry="
+                + str(retry_count)
+            )
+            return False
+
+        if retry_count == 1 or retry_count % RETRY_DIAGNOSTIC_INTERVAL == 0:
+            report_worker_retry(result, retry_count)
+
+        # Repair the owned region before retrying; this also prevents a zero-cost busy loop.
+        move_to(primary_x, primary_y)
+
+
+def run_polculture_worker_for_cycles(job, cycle_count: int) -> bool:
     for _cycle in range(cycle_count):
-        if not perform_polculture_transaction(primary_x, primary_y, mode):
+        if not run_polculture_worker_until_complete(job):
             return False
 
     return True
 
 
 def run_polculture_worker(job) -> bool:
-    primary_x, primary_y, mode = job
-
     while True:
-        if not perform_polculture_transaction(primary_x, primary_y, mode):
-            quick_print("Polyculture worker failed")
+        if not run_polculture_worker_until_complete(job):
             return False
 
 
