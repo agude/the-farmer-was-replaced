@@ -442,7 +442,7 @@ def replace_companion_entity(
 
     for item in cost:
         amount = cost[item]
-        if amount == None or amount < 0 or num_items(item) < amount:
+        if amount == None or amount < 0:
             return report_companion_cost_failure(
                 primary_x,
                 primary_y,
@@ -452,6 +452,8 @@ def replace_companion_entity(
                 current_entity,
                 item,
             )
+        if num_items(item) < amount:
+            return COMPANION_SETUP_RETRY
 
     if current_entity != None:
         # An unguarded harvest intentionally removes an unready old companion.

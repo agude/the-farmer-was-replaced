@@ -664,6 +664,24 @@ class CarrotSequenceSimulator(TransactionSimulator):
         return True
 
 
+class TemporaryCompanionShortageSimulator(CarrotSequenceSimulator):
+    def __init__(self) -> None:
+        super().__init__()
+        self.companion_shortage_injections = 0
+        self.companion_shortage_restorations = 0
+
+    def num_items(self, item) -> int:
+        if item == Items.Hay and self.position == (4, 3):
+            if self.companion_shortage_injections == 0:
+                self.inventory[Items.Hay] = 0
+                self.companion_shortage_injections += 1
+                return 0
+            if self.companion_shortage_restorations == 0:
+                self.inventory[Items.Hay] = 1
+                self.companion_shortage_restorations += 1
+        return super().num_items(item)
+
+
 class UnsupportedInputSimulator(TransactionSimulator):
     def get_cost(self, entity):
         if entity == Entities.Carrot:
@@ -951,6 +969,30 @@ def test_companion_plant_race_retries_and_rereads_request_in_both_modes() -> Non
             raise AssertionError("companion retry harvested the primary more than once")
 
 
+def test_companion_precheck_shortage_retries_worker_in_both_modes() -> None:
+    for mode in (transaction.HAY_MODE, transaction.CARROT_MODE):
+        simulator = TemporaryCompanionShortageSimulator()
+        simulator.companions = []
+        simulator.companion_entity = Entities.Carrot
+        simulator.companion_position = (4, 3)
+        if mode == transaction.HAY_MODE:
+            simulator.inventory[Items.Hay] = 1
+        else:
+            simulator.inventory[Items.Hay] = 2
+        simulator.install()
+
+        if not transaction.run_polculture_worker_for_cycles((3, 3, mode), 1):
+            raise AssertionError(f"companion precheck shortage stopped {mode} worker")
+        if simulator.companion_shortage_injections != 1:
+            raise AssertionError("companion precheck did not inject one shortage")
+        if simulator.companion_shortage_restorations != 1:
+            raise AssertionError("companion precheck did not recover its shortage")
+        if simulator.companion_reads < 2:
+            raise AssertionError(
+                f"companion precheck retry reused a stale request: reads={simulator.companion_reads}"
+            )
+
+
 def test_invalid_companion_cost_is_fatal_and_identifies_item() -> None:
     simulator = InvalidCompanionCostSimulator(Entities.Carrot)
     simulator.install()
@@ -1038,6 +1080,7 @@ def main() -> None:
     test_carrot_plant_race_replenishes_owned_hay_supply()
     test_sufficient_carrot_planting_uses_direct_live_cost_path()
     test_companion_plant_race_retries_and_rereads_request_in_both_modes()
+    test_companion_precheck_shortage_retries_worker_in_both_modes()
     test_invalid_companion_cost_is_fatal_and_identifies_item()
     test_mixed_mode_contention_completes_two_workers_for_one_thousand_cycles()
     test_uncontended_stress_plant_has_no_supply_or_field_scan()
