@@ -142,13 +142,69 @@ def test_worker_capacity_and_parent_fallback() -> None:
         raise AssertionError(f"worker capacity was not bounded: {jobs}")
 
     parent_jobs, handles = workers.start_polculture_workers(jobs)
-    if parent_jobs != [(8, 0, workers.HAY_MODE)] or handles != ["worker"]:
+    expected_handles = [("worker", (0, 0, workers.HAY_MODE))]
+    if parent_jobs != [(8, 0, workers.HAY_MODE)] or handles != expected_handles:
         raise AssertionError("persistent worker ownership changed")
 
     workers.spawn_drone = lambda _function, _job: None
     parent_jobs, handles = workers.start_polculture_workers(jobs)
     if parent_jobs != jobs or handles:
         raise AssertionError("spawn failure did not return work to the parent")
+
+
+def test_manager_reaps_finished_children_and_reports_fatal_job() -> None:
+    jobs = [(0, 0, workers.HAY_MODE), (8, 0, workers.HAY_MODE)]
+    parent_calls = []
+    finished_calls = []
+    waited_handles = []
+    messages = []
+
+    workers.get_polculture_worker_jobs = lambda _world_size, _mode: jobs
+    workers.start_polculture_workers = lambda _jobs: (
+        [jobs[1]],
+        [("child", jobs[0])],
+    )
+
+    def run_parent(job):
+        parent_calls.append(job)
+        return True
+
+    def has_finished(handle):
+        finished_calls.append(handle)
+        return True
+
+    def wait_for(handle):
+        waited_handles.append(handle)
+        return False
+
+    workers.run_polculture_worker_until_complete = run_parent
+    workers.has_finished = has_finished
+    workers.wait_for = wait_for
+    workers.quick_print = messages.append
+
+    if workers.run_polculture_workers(16, workers.HAY_MODE):
+        raise AssertionError("manager reported success after a fatal child exit")
+    if parent_calls != [jobs[1]]:
+        raise AssertionError(f"manager did not run its parent-owned job once: {parent_calls}")
+    if finished_calls != ["child"] or waited_handles != ["child"]:
+        raise AssertionError("manager did not inspect and reap the finished child")
+    if len(messages) != 1:
+        raise AssertionError(f"manager emitted duplicate child diagnostics: {messages}")
+    for expected in ("primary=(0,0)", "mode=Hay"):
+        if expected not in messages[0]:
+            raise AssertionError(f"child diagnostic omitted {expected}: {messages[0]}")
+
+
+def test_manager_does_not_wait_for_running_children() -> None:
+    job = (0, 0, workers.HAY_MODE)
+    workers.has_finished = lambda _handle: False
+
+    def wait_for(_handle):
+        raise AssertionError("manager waited for a running child")
+
+    workers.wait_for = wait_for
+    if not workers.supervise_polculture_workers([("child", job)]):
+        raise AssertionError("running child was treated as a fatal exit")
 
 
 def test_worker_manager_has_no_global_correctness_state() -> None:
@@ -165,6 +221,8 @@ def main() -> None:
     test_fatal_worker_result_stops_once()
     test_retry_diagnostics_are_rate_limited_and_detailed()
     test_worker_capacity_and_parent_fallback()
+    test_manager_reaps_finished_children_and_reports_fatal_job()
+    test_manager_does_not_wait_for_running_children()
     test_worker_manager_has_no_global_correctness_state()
     print("Passed persistent polyculture ownership, capacity, fallback, and scheduler tests")
 

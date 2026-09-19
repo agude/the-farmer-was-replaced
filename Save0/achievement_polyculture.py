@@ -964,10 +964,36 @@ def start_polculture_workers(jobs):
         if worker == None:
             parent_jobs.append(jobs[index])
         else:
-            worker_handles.append(worker)
+            worker_handles.append((worker, jobs[index]))
 
     parent_jobs.append(jobs[len(jobs) - 1])
     return parent_jobs, worker_handles
+
+
+def report_polculture_child_failure(job, worker_result) -> None:
+    primary_x, primary_y, mode = job
+    quick_print(
+        "Polyculture child failed: mode="
+        + str(mode)
+        + " primary=("
+        + str(primary_x)
+        + ","
+        + str(primary_y)
+        + ") result="
+        + str(worker_result)
+    )
+
+
+def supervise_polculture_workers(worker_handles) -> bool:
+    for handle, job in worker_handles:
+        if not has_finished(handle):
+            continue
+
+        worker_result = wait_for(handle)
+        report_polculture_child_failure(job, worker_result)
+        return False
+
+    return True
 
 
 def run_polculture_workers(world_size: int, mode) -> bool:
@@ -976,11 +1002,13 @@ def run_polculture_workers(world_size: int, mode) -> bool:
     if len(jobs) == 0:
         return False
 
-    parent_jobs, _worker_handles = start_polculture_workers(jobs)
+    parent_jobs, worker_handles = start_polculture_workers(jobs)
 
     while True:
         for index in range(len(parent_jobs)):
             primary_x, primary_y, primary_mode = parent_jobs[index]
 
-            if not perform_polculture_transaction(primary_x, primary_y, primary_mode):
+            if not run_polculture_worker_until_complete((primary_x, primary_y, primary_mode)):
+                return False
+            if not supervise_polculture_workers(worker_handles):
                 return False
