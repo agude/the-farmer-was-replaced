@@ -1,9 +1,9 @@
 # Pure disjoint layout for achievement maze workers.
 
-from achievement_config import MAZE_REGION_COLUMNS
-from achievement_config import MAZE_REGION_COUNT
-from achievement_config import MAZE_REGION_ROWS
-from achievement_config import MAZE_REGION_SIZE
+from goals import MAZE_REGION_COLUMNS
+from goals import MAZE_REGION_COUNT
+from goals import MAZE_REGION_ROWS
+from goals import MAZE_REGION_SIZE
 from field import move_to
 from field import ensure_ground_for_entity
 

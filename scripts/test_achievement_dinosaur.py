@@ -15,7 +15,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_dinosaur  # noqa: E402
+import goals  # noqa: E402
 
 
 class Entities:
@@ -53,19 +53,19 @@ class DinosaurSimulator:
         self.events = []
 
     def install(self) -> None:
-        achievement_dinosaur.get_world_size = lambda: self.world_size
-        achievement_dinosaur.get_cost = lambda _entity: {Items.Cactus: 1}
-        achievement_dinosaur.num_unlocked = lambda _unlock: self.unlocked
-        achievement_dinosaur.num_items = self.num_items
-        achievement_dinosaur.clear = self.clear
-        achievement_dinosaur.change_hat = self.change_hat
-        achievement_dinosaur.get_entity_type = self.get_entity_type
-        achievement_dinosaur.traverse_dinosaur_cycle = self.traverse_dinosaur_cycle
-        achievement_dinosaur.Entities = Entities
-        achievement_dinosaur.Hats = Hats
-        achievement_dinosaur.Items = Items
-        achievement_dinosaur.Unlocks = Unlocks
-        achievement_dinosaur.ACHIEVEMENT_BONES_TARGET = 1000000
+        goals.get_world_size = lambda: self.world_size
+        goals.get_cost = lambda _entity: {Items.Cactus: 1}
+        goals.num_unlocked = lambda _unlock: self.unlocked
+        goals.num_items = self.num_items
+        goals.clear = self.clear
+        goals.change_hat = self.change_hat
+        goals.get_entity_type = self.get_entity_type
+        goals.traverse_dinosaur_cycle = self.traverse_dinosaur_cycle
+        goals.Entities = Entities
+        goals.Hats = Hats
+        goals.Items = Items
+        goals.Unlocks = Unlocks
+        goals.ACHIEVEMENT_BONES_TARGET = 1000000
 
     def num_items(self, item) -> int:
         return self.inventory[item]
@@ -99,7 +99,7 @@ def test_preflight_precedes_clear() -> None:
 
     for simulator in cases:
         simulator.install()
-        if achievement_dinosaur.run_achievement_dinosaur_once():
+        if goals.run_achievement_dinosaur_once():
             raise AssertionError("invalid dinosaur preflight reported success")
         if "clear" in simulator.events:
             raise AssertionError(f"dinosaur preflight cleared the field: {simulator.events}")
@@ -109,7 +109,7 @@ def test_missing_apple_restores_hat() -> None:
     simulator = DinosaurSimulator(apple_present=False)
     simulator.install()
 
-    if achievement_dinosaur.run_achievement_dinosaur_once():
+    if goals.run_achievement_dinosaur_once():
         raise AssertionError("missing apple reported a successful dinosaur burst")
     if simulator.events != [
         "clear",
@@ -124,7 +124,7 @@ def test_successful_run_removes_hat_once_and_checks_bone_delta() -> None:
     simulator = DinosaurSimulator()
     simulator.install()
 
-    if not achievement_dinosaur.run_achievement_dinosaur_once():
+    if not goals.run_achievement_dinosaur_once():
         raise AssertionError("successful dinosaur burst reported failure")
 
     expected_events = [
@@ -149,7 +149,7 @@ def test_runner_is_finite_and_does_not_import_general_farmer() -> None:
         if isinstance(node, ast.ImportFrom)
     ]
 
-    if imports != [("achievement_dinosaur", ["run_achievement_dinosaur_once"])]:
+    if imports != [("goals", ["run_achievement_dinosaur_once"])]:
         raise AssertionError(f"dinosaur achievement runner imports changed: {imports}")
     if "dinosaurs" in runner:
         raise AssertionError("dinosaur achievement runner imports the general farmer")

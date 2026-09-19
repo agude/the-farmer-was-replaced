@@ -1,11 +1,11 @@
 # Continuously run parallel reusable mazes for Maze Master.
 
 from achievement_maze import run_maze_workers
-from achievement_metrics import get_elapsed_time
-from achievement_metrics import get_item_delta
-from achievement_metrics import get_items_per_minute
-from achievement_metrics import start_item_measurement
-from achievement_metrics import start_time_measurement
+from goals import get_elapsed_time
+from goals import get_item_delta
+from goals import get_items_per_minute
+from goals import start_item_measurement
+from goals import start_time_measurement
 
 
 starting_gold = start_item_measurement(Items.Gold)

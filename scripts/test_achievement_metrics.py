@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_metrics  # noqa: E402
+import goals  # noqa: E402
 
 
 class MeasurementSimulator:
@@ -33,17 +33,17 @@ class MeasurementSimulator:
         return self.current_time
 
     def install(self) -> None:
-        achievement_metrics.num_items = self.num_items
-        achievement_metrics.get_time = self.get_time
+        goals.num_items = self.num_items
+        goals.get_time = self.get_time
 
 
 def test_positive_delta_excludes_existing_inventory() -> None:
     simulator = MeasurementSimulator(120, 10)
     simulator.install()
 
-    starting_amount = achievement_metrics.start_item_measurement("Hay")
+    starting_amount = goals.start_item_measurement("Hay")
     simulator.item_amount = 155
-    delta = achievement_metrics.get_item_delta("Hay", starting_amount)
+    delta = goals.get_item_delta("Hay", starting_amount)
 
     if starting_amount != 120 or delta != 35:
         raise AssertionError(f"inventory baseline was counted: {starting_amount}, {delta}")
@@ -55,7 +55,7 @@ def test_consumed_inventory_is_reported_as_negative_delta() -> None:
     simulator = MeasurementSimulator(80, 10)
     simulator.install()
 
-    delta = achievement_metrics.get_item_delta("Wood", 100)
+    delta = goals.get_item_delta("Wood", 100)
 
     if delta != -20:
         raise AssertionError(f"consumed input was not reflected in the delta: {delta}")
@@ -64,19 +64,19 @@ def test_consumed_inventory_is_reported_as_negative_delta() -> None:
 def test_elapsed_time_and_rate_handle_clock_wrap() -> None:
     simulator = MeasurementSimulator(0, 20)
     simulator.install()
-    starting_time = achievement_metrics.start_time_measurement()
+    starting_time = goals.start_time_measurement()
 
     simulator.current_time = 35
-    elapsed_time = achievement_metrics.get_elapsed_time(starting_time)
-    rate = achievement_metrics.get_items_per_minute(120, elapsed_time)
+    elapsed_time = goals.get_elapsed_time(starting_time)
+    rate = goals.get_items_per_minute(120, elapsed_time)
 
     if elapsed_time != 15 or rate != 480:
         raise AssertionError(f"positive elapsed measurement changed: {elapsed_time}, {rate}")
 
     simulator.current_time = 5
-    if achievement_metrics.get_elapsed_time(starting_time) != 0:
+    if goals.get_elapsed_time(starting_time) != 0:
         raise AssertionError("clock wrap produced a negative elapsed duration")
-    if achievement_metrics.get_items_per_minute(120, 0) != 0:
+    if goals.get_items_per_minute(120, 0) != 0:
         raise AssertionError("zero elapsed time caused an invalid rate")
 
 

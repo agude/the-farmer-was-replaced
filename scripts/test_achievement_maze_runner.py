@@ -33,11 +33,11 @@ def test_runner_delegates_parallel_workers_and_reports_delta() -> None:
     }
     expected_imports = {
         ("achievement_maze", "run_maze_workers"),
-        ("achievement_metrics", "get_elapsed_time"),
-        ("achievement_metrics", "get_item_delta"),
-        ("achievement_metrics", "get_items_per_minute"),
-        ("achievement_metrics", "start_item_measurement"),
-        ("achievement_metrics", "start_time_measurement"),
+        ("goals", "get_elapsed_time"),
+        ("goals", "get_item_delta"),
+        ("goals", "get_items_per_minute"),
+        ("goals", "start_item_measurement"),
+        ("goals", "start_time_measurement"),
     }
     if imports != expected_imports:
         raise AssertionError(f"Maze runner imports changed: {imports}")

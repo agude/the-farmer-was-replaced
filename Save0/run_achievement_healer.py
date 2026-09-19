@@ -1,6 +1,6 @@
 # Unlock Healer with one isolated, harmless grass plant.
 
-from achievement_healer import run_healer
+from goals import run_healer
 
 
 run_healer()

@@ -139,8 +139,8 @@ def test_runner_delegates_carrot_mode_and_preflights() -> None:
         for alias in node.names
     }
     expected_imports = {
-        ("achievement_metrics", "get_item_delta"),
-        ("achievement_metrics", "start_item_measurement"),
+        ("goals", "get_item_delta"),
+        ("goals", "start_item_measurement"),
         ("achievement_polyculture", "CARROT_MODE"),
         ("achievement_polyculture", "can_fund_carrot_startup"),
         ("achievement_polyculture", "run_polculture_workers"),

@@ -34,18 +34,16 @@ RUNNERS = {
 }
 FINITE_RUNNERS = {}
 IMPORTED_FINITE_RUNNERS = {
-    "run_achievement_healer.py": ("achievement_healer", "run_healer"),
+    "run_achievement_healer.py": ("goals", "run_healer"),
     "run_achievement_dinosaur.py": (
-        "achievement_dinosaur",
+        "goals",
         "run_achievement_dinosaur_once",
     ),
 }
 PARSE_ONLY_RUNNERS = set()
 IMPORT_SAFE_IMPLEMENTATIONS = (
     "farming.py",
-    "achievement_config.py",
-    "achievement_healer.py",
-    "achievement_metrics.py",
+    "goals.py",
 )
 SIDE_EFFECT_NAMES = {
     "clear",

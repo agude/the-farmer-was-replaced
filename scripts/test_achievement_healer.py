@@ -15,7 +15,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_healer  # noqa: E402
+import goals  # noqa: E402
 
 
 class Entities:
@@ -53,23 +53,23 @@ class HealerSimulator:
         self.events: list[object] = []
 
     def install(self) -> None:
-        achievement_healer.East = "East"
-        achievement_healer.West = "West"
-        achievement_healer.North = "North"
-        achievement_healer.South = "South"
-        achievement_healer.Entities = Entities
-        achievement_healer.Grounds = Grounds
-        achievement_healer.Items = Items
-        achievement_healer.get_world_size = lambda: self.world_size
-        achievement_healer.move = self.move
-        achievement_healer.get_entity_type = self.get_entity_type
-        achievement_healer.get_ground_type = self.get_ground_type
-        achievement_healer.till = self.till
-        achievement_healer.harvest = self.harvest
-        achievement_healer.plant = self.plant
-        achievement_healer.num_items = lambda item: self.inventory[item]
-        achievement_healer.use_item = self.use_item
-        achievement_healer.quick_print = self.quick_print
+        goals.East = "East"
+        goals.West = "West"
+        goals.North = "North"
+        goals.South = "South"
+        goals.Entities = Entities
+        goals.Grounds = Grounds
+        goals.Items = Items
+        goals.get_world_size = lambda: self.world_size
+        goals.move = self.move
+        goals.get_entity_type = self.get_entity_type
+        goals.get_ground_type = self.get_ground_type
+        goals.till = self.till
+        goals.harvest = self.harvest
+        goals.plant = self.plant
+        goals.num_items = lambda item: self.inventory[item]
+        goals.use_item = self.use_item
+        goals.quick_print = self.quick_print
 
     def move(self, direction: str) -> bool:
         x, y = self.position
@@ -132,7 +132,7 @@ def test_soil_tile_is_tilled_before_grass_is_planted() -> None:
     simulator = HealerSimulator(Grounds.Soil, None)
     simulator.install()
 
-    if not achievement_healer.prepare_healer_tile():
+    if not goals.prepare_healer_tile():
         raise AssertionError("Soil tile preparation failed")
     if simulator.events != ["till", "plant"]:
         raise AssertionError(f"Soil tile used the wrong setup sequence: {simulator.events}")
@@ -142,7 +142,7 @@ def test_grassland_tile_is_planted_without_tilling() -> None:
     simulator = HealerSimulator(Grounds.Grassland, None)
     simulator.install()
 
-    if not achievement_healer.prepare_healer_tile():
+    if not goals.prepare_healer_tile():
         raise AssertionError("Grassland tile preparation failed")
     if simulator.events != ["plant"]:
         raise AssertionError(f"Grassland tile was tilled unexpectedly: {simulator.events}")
@@ -152,7 +152,7 @@ def test_occupied_tile_is_harvested_before_replacement() -> None:
     simulator = HealerSimulator(Grounds.Grassland, Entities.Tree)
     simulator.install()
 
-    if not achievement_healer.prepare_healer_tile():
+    if not goals.prepare_healer_tile():
         raise AssertionError("Occupied tile preparation failed")
     if simulator.events != ["harvest", "plant"]:
         raise AssertionError(f"Occupied tile used the wrong setup sequence: {simulator.events}")
@@ -162,9 +162,9 @@ def test_existing_grass_is_reused_and_setup_is_idempotent() -> None:
     simulator = HealerSimulator(Grounds.Grassland, Entities.Grass)
     simulator.install()
 
-    if not achievement_healer.prepare_healer_tile():
+    if not goals.prepare_healer_tile():
         raise AssertionError("Existing Grass tile was rejected")
-    if not achievement_healer.prepare_healer_tile():
+    if not goals.prepare_healer_tile():
         raise AssertionError("Repeated Grass setup was rejected")
     if simulator.events:
         raise AssertionError(f"Existing Grass was modified: {simulator.events}")
@@ -174,7 +174,7 @@ def test_all_grass_farm_is_isolated_and_cured() -> None:
     simulator = HealerSimulator(Grounds.Grassland, Entities.Grass, all_grass=True)
     simulator.install()
 
-    if not achievement_healer.run_healer():
+    if not goals.run_healer():
         raise AssertionError("All-Grass farm did not complete Healer")
 
     center = (1, 1)
@@ -194,7 +194,7 @@ def test_resource_preflight_does_not_modify_the_field() -> None:
     simulator.install()
     simulator.inventory[Items.Fertilizer] = 0
 
-    if achievement_healer.run_healer():
+    if goals.run_healer():
         raise AssertionError("Missing Fertilizer reported a successful run")
     if simulator.events != ["Healer failed: Fertilizer is unavailable"]:
         raise AssertionError(f"Resource preflight modified the field: {simulator.events}")
@@ -208,7 +208,7 @@ def test_runner_is_a_thin_finite_entry_point() -> None:
         for node in tree.body
         if isinstance(node, ast.ImportFrom)
     ]
-    if imports != [("achievement_healer", ["run_healer"])]:
+    if imports != [("goals", ["run_healer"])]:
         raise AssertionError(f"Healer runner imports changed: {imports}")
     if any(isinstance(node, (ast.For, ast.AsyncFor, ast.While)) for node in ast.walk(tree)):
         raise AssertionError("Healer runner must be finite")
@@ -218,7 +218,7 @@ def test_run_uses_both_curing_items() -> None:
     simulator = HealerSimulator(Grounds.Soil, None)
     simulator.install()
 
-    if not achievement_healer.run_healer():
+    if not goals.run_healer():
         raise AssertionError("Successful modeled Healer run reported failure")
     expected_events = [
         "till",

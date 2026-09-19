@@ -1,7 +1,7 @@
 # Continuously run the Hay Master polyculture cycle.
 
-from achievement_metrics import get_item_delta
-from achievement_metrics import start_item_measurement
+from goals import get_item_delta
+from goals import start_item_measurement
 from achievement_polyculture import HAY_MODE
 from achievement_polyculture import can_fund_hay_startup
 from achievement_polyculture import run_polculture_workers
