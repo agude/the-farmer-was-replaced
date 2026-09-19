@@ -1,10 +1,10 @@
 from cactus import farm_cactus_cycle
-from carrots import farm_carrot_cycle
+from farming import farm_carrot_cycle
 from farm_config import (
     CACTUS_REVERSE_SORT,
     POWER_TARGET,
 )
-from hay import farm_hay_cycle
+from farming import farm_hay_cycle
 from maze import farm_mazes, get_maze_substance_cost
 from pumpkins import farm_pumpkin_cycle
 from resource_costs import (
@@ -14,7 +14,7 @@ from resource_costs import (
     get_top_hat_cost,
 )
 from sunflowers import farm_sunflower_cycle
-from trees import farm_tree_cycle
+from farming import farm_tree_cycle
 
 
 POWER_LOW_WATERMARK = POWER_TARGET // 10

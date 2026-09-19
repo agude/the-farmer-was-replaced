@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import field  # noqa: E402
-import trees  # noqa: E402
+import farming  # noqa: E402
 
 
 class Entities:
@@ -23,8 +23,8 @@ class Entities:
     Bush = "Bush"
 
 
-trees.Entities = Entities
-REAL_TEND_TREE_ROW = trees.tend_tree_row
+farming.Entities = Entities
+REAL_TEND_TREE_ROW = farming.tend_tree_row
 recorded_rows = []
 
 
@@ -68,25 +68,25 @@ class DispatchSimulator:
 def test_checkerboard_targets() -> None:
     for y in range(4):
         for x in range(4):
-            target = trees.get_tree_target(x, y)
+            target = farming.get_tree_target(x, y)
 
-            if x + 1 < 4 and target == trees.get_tree_target(x + 1, y):
+            if x + 1 < 4 and target == farming.get_tree_target(x + 1, y):
                 raise AssertionError("neighboring horizontal tiles share a target")
 
-            if y + 1 < 4 and target == trees.get_tree_target(x, y + 1):
+            if y + 1 < 4 and target == farming.get_tree_target(x, y + 1):
                 raise AssertionError("neighboring vertical tiles share a target")
 
 
 def test_rows_cover_world_with_reduced_capacity() -> None:
-    trees.get_world_size = lambda: 5
+    farming.get_world_size = lambda: 5
 
     for child_capacity in (0, 1, 4):
         simulator = DispatchSimulator(child_capacity)
         simulator.install()
         recorded_rows.clear()
-        trees.tend_tree_row = record_row
+        farming.tend_tree_row = record_row
 
-        if not trees.farm_tree_cycle():
+        if not farming.farm_tree_cycle():
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         if sorted(recorded_rows) != list(range(5)):
@@ -101,22 +101,22 @@ def test_rows_cover_world_with_reduced_capacity() -> None:
 def test_finite_row_preserves_lifecycle() -> None:
     events = []
     current_entity = {"value": None}
-    trees.tend_tree_row = REAL_TEND_TREE_ROW
-    trees.get_world_size = lambda: 3
-    trees.move_to = lambda x, y: events.append(("move", x, y))
-    trees.can_harvest = lambda: True
-    trees.harvest = lambda: events.append("harvest")
-    trees.get_entity_type = lambda: current_entity["value"]
+    farming.tend_tree_row = REAL_TEND_TREE_ROW
+    farming.get_world_size = lambda: 3
+    farming.move_to = lambda x, y: events.append(("move", x, y))
+    farming.can_harvest = lambda: True
+    farming.harvest = lambda: events.append("harvest")
+    farming.get_entity_type = lambda: current_entity["value"]
 
     def plant_target(target) -> bool:
         events.append(("plant", target))
         current_entity["value"] = target
         return True
 
-    trees.plant_target_entity = plant_target
-    trees.water_if_dry = lambda threshold: events.append("water")
+    farming.plant_target_entity = plant_target
+    farming.water_if_dry = lambda threshold: events.append("water")
 
-    if not trees.tend_tree_row(1):
+    if not farming.tend_tree_row(1):
         raise AssertionError("successful tree row reported failure")
 
     planted_targets = []
@@ -133,16 +133,16 @@ def test_finite_row_preserves_lifecycle() -> None:
 
 def test_failed_plant_aborts_row() -> None:
     calls = []
-    trees.get_world_size = lambda: 4
-    trees.move_to = lambda x, y: None
-    trees.can_harvest = lambda: False
+    farming.get_world_size = lambda: 4
+    farming.move_to = lambda x, y: None
+    farming.can_harvest = lambda: False
 
     def fail_on_second_target(target) -> bool:
         calls.append(target)
         return len(calls) != 2
 
-    trees.plant_target_entity = fail_on_second_target
-    if trees.tend_tree_row(0):
+    farming.plant_target_entity = fail_on_second_target
+    if farming.tend_tree_row(0):
         raise AssertionError("failed tree planting did not abort the row")
 
     if len(calls) != 2:

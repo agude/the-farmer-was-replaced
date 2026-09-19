@@ -17,6 +17,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 IMPLEMENTATION_MODULES = (
+    "farming",
     "achievement_config",
     "achievement_healer",
     "achievement_metrics",

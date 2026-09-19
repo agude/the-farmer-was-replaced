@@ -13,9 +13,9 @@ from pathlib import Path
 
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 RUNNERS = {
-    "run_hay.py": ("hay", "farm_hay_cycle"),
-    "run_carrots.py": ("carrots", "farm_carrot_cycle"),
-    "run_trees.py": ("trees", "farm_tree_cycle"),
+    "run_hay.py": ("farming", "farm_hay_cycle"),
+    "run_carrots.py": ("farming", "farm_carrot_cycle"),
+    "run_trees.py": ("farming", "farm_tree_cycle"),
     "run_cactus.py": ("cactus", "farm_cactus_patch"),
     "run_pumpkins.py": ("pumpkins", "farm_pumpkin_cycle"),
     "run_sunflowers.py": ("sunflowers", "farm_sunflower_cycle"),
@@ -42,6 +42,7 @@ IMPORTED_FINITE_RUNNERS = {
 }
 PARSE_ONLY_RUNNERS = set()
 IMPORT_SAFE_IMPLEMENTATIONS = (
+    "farming.py",
     "achievement_config.py",
     "achievement_healer.py",
     "achievement_metrics.py",

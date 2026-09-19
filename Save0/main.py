@@ -1,5 +1,3 @@
-from field import move_to
-from cactus import farm_cactus_patch
 from farm_config import (
     ENABLE_CACTUS_PATCH,
     ENABLE_CARROT_FILL,
@@ -8,9 +6,7 @@ from farm_config import (
     ENABLE_SUNFLOWER_PATCH,
     ENABLE_TREE_BUSH_STRIP,
 )
-from pumpkins import farm_pumpkin_patch
-from regular_farming import farm_regular_tiles
-from sunflowers import farm_sunflower_patch
+from farming import run_mixed_farm
 
 
 if (
@@ -21,16 +17,4 @@ if (
     or ENABLE_GRASS_STRIP
     or ENABLE_CARROT_FILL
 ):
-    move_to(0, 0)
-
-    while True:
-        if ENABLE_SUNFLOWER_PATCH:
-            farm_sunflower_patch()
-
-        farm_regular_tiles()
-
-        if ENABLE_PUMPKIN_PATCH:
-            farm_pumpkin_patch()
-
-        if ENABLE_CACTUS_PATCH:
-            farm_cactus_patch()
+    run_mixed_farm()

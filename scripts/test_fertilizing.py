@@ -17,7 +17,7 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 import cactus  # noqa: E402
 import fertilizing  # noqa: E402
 import pumpkins  # noqa: E402
-import regular_farming  # noqa: E402
+import farming  # noqa: E402
 
 
 class Items:
@@ -130,25 +130,25 @@ def test_policy_uses_one_fertilizer_below_target() -> None:
 
 
 def install_regular_stubs() -> None:
-    regular_farming.harvest = record_harvest
-    regular_farming.plant_target_entity = no_op
-    regular_farming.water_if_dry = no_op
+    farming.harvest = record_harvest
+    farming.plant_target_entity = no_op
+    farming.water_if_dry = no_op
 
 
 def test_regular_harvest_scope() -> None:
     install_regular_stubs()
 
     reset_state()
-    regular_farming.FERTILIZE_REGULAR_HARVESTS = True
-    regular_farming.can_harvest = crop_is_ready
-    regular_farming.tend_regular_tile("Carrot")
+    farming.FERTILIZE_REGULAR_HARVESTS = True
+    farming.can_harvest = crop_is_ready
+    farming.tend_regular_tile("Carrot")
 
     if events != ["fertilize", "harvest"]:
         raise AssertionError(f"regular harvest order changed: {events}")
 
     reset_state()
-    regular_farming.FERTILIZE_REGULAR_HARVESTS = False
-    regular_farming.tend_regular_tile("Carrot")
+    farming.FERTILIZE_REGULAR_HARVESTS = False
+    farming.tend_regular_tile("Carrot")
 
     if events != ["harvest"]:
         raise AssertionError(f"regular scope flag ignored: {events}")
@@ -157,9 +157,9 @@ def test_regular_harvest_scope() -> None:
 def test_unharvestable_regular_crop_is_not_fertilized() -> None:
     install_regular_stubs()
     reset_state()
-    regular_farming.FERTILIZE_REGULAR_HARVESTS = True
-    regular_farming.can_harvest = crop_is_not_ready
-    regular_farming.tend_regular_tile("Carrot")
+    farming.FERTILIZE_REGULAR_HARVESTS = True
+    farming.can_harvest = crop_is_not_ready
+    farming.tend_regular_tile("Carrot")
 
     if events:
         raise AssertionError(f"unharvestable regular crop had harvest actions: {events}")

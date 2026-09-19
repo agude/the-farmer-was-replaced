@@ -14,11 +14,11 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import hay  # noqa: E402
+import farming  # noqa: E402
 import field  # noqa: E402
 
 
-REAL_HARVEST_GRASS_ROW = hay.harvest_grass_row
+REAL_HARVEST_GRASS_ROW = farming.harvest_grass_row
 recorded_rows = []
 
 
@@ -44,9 +44,9 @@ class Hats:
     Straw_Hat = "Straw Hat"
 
 
-hay.Entities = Entities
-hay.Grounds = Grounds
-hay.Hats = Hats
+farming.Entities = Entities
+farming.Grounds = Grounds
+farming.Hats = Hats
 
 
 class Worker:
@@ -89,12 +89,12 @@ class HayTileSimulator:
         self.events = []
 
     def install(self) -> None:
-        hay.get_entity_type = self.get_entity_type
-        hay.get_ground_type = self.get_ground_type
-        hay.can_harvest = self.can_harvest
-        hay.harvest = self.harvest
-        hay.till = self.till
-        hay.water_if_dry = self.water_if_dry
+        farming.get_entity_type = self.get_entity_type
+        farming.get_ground_type = self.get_ground_type
+        farming.can_harvest = self.can_harvest
+        farming.harvest = self.harvest
+        farming.till = self.till
+        farming.water_if_dry = self.water_if_dry
 
     def get_entity_type(self):
         return self.entity
@@ -122,7 +122,7 @@ def test_mode_transition_clears_and_tills() -> None:
     simulator = HayTileSimulator(Entities.Carrot, Grounds.Soil, False)
     simulator.install()
 
-    hay.tend_hay_tile()
+    farming.tend_hay_tile()
 
     if simulator.events != ["harvest", "till", "water"]:
         raise AssertionError(f"mode transition changed: {simulator.events}")
@@ -134,28 +134,28 @@ def test_mode_transition_clears_and_tills() -> None:
 def test_grass_behavior() -> None:
     ready = HayTileSimulator(Entities.Grass, Grounds.Grassland, True)
     ready.install()
-    hay.tend_hay_tile()
+    farming.tend_hay_tile()
 
     if ready.events != ["harvest", "water"]:
         raise AssertionError(f"ready grass behavior changed: {ready.events}")
 
     soil_grass = HayTileSimulator(Entities.Grass, Grounds.Soil, False)
     soil_grass.install()
-    hay.tend_hay_tile()
+    farming.tend_hay_tile()
 
     if soil_grass.events != ["harvest", "till", "water"]:
         raise AssertionError(f"soil grass behavior changed: {soil_grass.events}")
 
 
 def test_hat_policy() -> None:
-    hay.random = lambda: 0
-    hay.num_unlocked = lambda hat: hat in (Hats.Brown_Hat, Hats.Purple_Hat)
+    farming.random = lambda: 0
+    farming.num_unlocked = lambda hat: hat in (Hats.Brown_Hat, Hats.Purple_Hat)
 
-    if hay.random_color_hat() != Hats.Brown_Hat:
+    if farming.random_color_hat() != Hats.Brown_Hat:
         raise AssertionError("unlocked color hats were not selected")
 
-    hay.num_unlocked = lambda hat: False
-    if hay.random_color_hat() != Hats.Straw_Hat:
+    farming.num_unlocked = lambda hat: False
+    if farming.random_color_hat() != Hats.Straw_Hat:
         raise AssertionError("hay policy did not fall back to the straw hat")
 
 
@@ -165,9 +165,9 @@ def test_row_dispatch_with_reduced_capacity() -> None:
         simulator.install()
         recorded_rows.clear()
 
-        hay.get_world_size = lambda: 5
-        hay.harvest_grass_row = record_row
-        if not hay.farm_hay_cycle():
+        farming.get_world_size = lambda: 5
+        farming.harvest_grass_row = record_row
+        if not farming.farm_hay_cycle():
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         if sorted(recorded_rows) != list(range(5)):
@@ -181,14 +181,14 @@ def test_row_dispatch_with_reduced_capacity() -> None:
 
 def test_finite_row() -> None:
     events = []
-    hay.harvest_grass_row = REAL_HARVEST_GRASS_ROW
-    hay.get_world_size = lambda: 4
-    hay.move_to = lambda x, y: events.append(("move", x, y))
-    hay.change_hat = lambda hat: events.append(("hat", hat))
-    hay.random_color_hat = lambda: Hats.Brown_Hat
-    hay.tend_hay_tile = lambda: events.append("tend")
+    farming.harvest_grass_row = REAL_HARVEST_GRASS_ROW
+    farming.get_world_size = lambda: 4
+    farming.move_to = lambda x, y: events.append(("move", x, y))
+    farming.change_hat = lambda hat: events.append(("hat", hat))
+    farming.random_color_hat = lambda: Hats.Brown_Hat
+    farming.tend_hay_tile = lambda: events.append("tend")
 
-    hay.harvest_grass_row(2)
+    farming.harvest_grass_row(2)
 
     if events.count("tend") != 4:
         raise AssertionError(f"finite row tended an unexpected number of tiles: {events}")

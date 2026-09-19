@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import carrots  # noqa: E402
+import farming  # noqa: E402
 import field  # noqa: E402
 
 
@@ -22,8 +22,9 @@ class Entities:
     Carrot = "Carrot"
 
 
-carrots.Entities = Entities
-REAL_TEND_CARROT_ROW = carrots.tend_carrot_row
+farming.Entities = Entities
+REAL_TEND_CARROT_ROW = farming.tend_carrot_row
+REAL_TEND_REGULAR_TILE = farming.tend_regular_tile
 recorded_rows = []
 
 
@@ -70,10 +71,10 @@ def test_rows_cover_world_with_reduced_capacity() -> None:
         simulator.install()
         recorded_rows.clear()
 
-        carrots.get_world_size = lambda: 5
-        carrots.tend_carrot_row = record_row
+        farming.get_world_size = lambda: 5
+        farming.tend_carrot_row = record_row
 
-        if not carrots.farm_carrot_cycle():
+        if not farming.farm_carrot_cycle():
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         if sorted(recorded_rows) != list(range(5)):
@@ -87,16 +88,16 @@ def test_rows_cover_world_with_reduced_capacity() -> None:
 
 def test_row_is_finite_and_propagates_failure() -> None:
     events = []
-    carrots.tend_carrot_row = REAL_TEND_CARROT_ROW
-    carrots.get_world_size = lambda: 4
-    carrots.move_to = lambda x, y: events.append(("move", x, y))
+    farming.tend_carrot_row = REAL_TEND_CARROT_ROW
+    farming.get_world_size = lambda: 4
+    farming.move_to = lambda x, y: events.append(("move", x, y))
 
     def tend_successfully(target) -> bool:
         events.append(("tend", target))
         return True
 
-    carrots.tend_regular_tile = tend_successfully
-    if not carrots.tend_carrot_row(2):
+    farming.tend_regular_tile = tend_successfully
+    if not farming.tend_carrot_row(2):
         raise AssertionError("successful carrot row reported failure")
 
     if events.count(("tend", "Carrot")) != 4:
@@ -108,8 +109,8 @@ def test_row_is_finite_and_propagates_failure() -> None:
         calls.append(target)
         return len(calls) != 2
 
-    carrots.tend_regular_tile = fail_on_second_tile
-    if carrots.tend_carrot_row(2):
+    farming.tend_regular_tile = fail_on_second_tile
+    if farming.tend_carrot_row(2):
         raise AssertionError("failed carrot planting did not abort the row")
 
     if len(calls) != 2:
@@ -117,13 +118,14 @@ def test_row_is_finite_and_propagates_failure() -> None:
 
 
 def test_regular_carrot_lifecycle_propagates_planting() -> None:
-    import regular_farming
+    import farming
 
-    regular_farming.can_harvest = lambda: False
-    regular_farming.plant_target_entity = lambda target: False
-    regular_farming.water_if_dry = lambda threshold: None
+    farming.tend_regular_tile = REAL_TEND_REGULAR_TILE
+    farming.can_harvest = lambda: False
+    farming.plant_target_entity = lambda target: False
+    farming.water_if_dry = lambda threshold: None
 
-    if regular_farming.tend_regular_tile("Carrot"):
+    if farming.tend_regular_tile("Carrot"):
         raise AssertionError("regular carrot helper hid planting failure")
 
 

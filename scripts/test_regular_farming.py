@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import field  # noqa: E402
-import regular_farming  # noqa: E402
+import farming  # noqa: E402
 
 
 class Entities:
@@ -52,17 +52,17 @@ def record_target(target) -> None:
 
 
 def install_simulator() -> None:
-    regular_farming.get_world_size = get_world_size
-    regular_farming.distance_to = distance_to
-    regular_farming.move_to = record_position
-    regular_farming.tend_regular_tile = record_target
+    farming.get_world_size = get_world_size
+    farming.distance_to = distance_to
+    farming.move_to = record_position
+    farming.tend_regular_tile = record_target
 
 
 def assert_traversal(expected_positions, expected_targets, name: str) -> None:
     visited_positions.clear()
     tended_targets.clear()
 
-    regular_farming.farm_regular_tiles()
+    farming.farm_regular_tiles()
 
     if visited_positions != expected_positions:
         raise AssertionError(f"{name}: position traversal changed")
@@ -72,7 +72,7 @@ def assert_traversal(expected_positions, expected_targets, name: str) -> None:
 
 
 def test_forward_traversal() -> None:
-    positions = regular_farming.get_regular_positions()
+    positions = farming.get_regular_positions()
 
     if len(positions) != WORLD_SIZE * WORLD_SIZE:
         raise AssertionError(
@@ -93,8 +93,8 @@ def test_reverse_traversal() -> None:
     def reverse_distance_to(x: int, y: int) -> int:
         return WORLD_SIZE * 2 - x - y
 
-    regular_farming.distance_to = reverse_distance_to
-    positions = regular_farming.get_regular_positions()
+    farming.distance_to = reverse_distance_to
+    positions = farming.get_regular_positions()
     expected_positions = []
     expected_targets = []
 
