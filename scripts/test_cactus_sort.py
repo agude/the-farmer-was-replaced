@@ -17,7 +17,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import cactus  # noqa: E402
+import farming  # noqa: E402
 import field  # noqa: E402
 
 
@@ -109,12 +109,12 @@ class GridSimulator:
         return True
 
     def patch_index(self, x: int, y: int) -> tuple[int, int]:
-        patch_x = x - cactus.CACTUS_START_X
-        patch_y = y - cactus.CACTUS_START_Y
+        patch_x = x - farming.CACTUS_START_X
+        patch_y = y - farming.CACTUS_START_Y
 
-        if not 0 <= patch_x < cactus.CACTUS_SIZE:
+        if not 0 <= patch_x < farming.CACTUS_SIZE:
             raise AssertionError(f"X coordinate {x} is outside the cactus patch")
-        if not 0 <= patch_y < cactus.CACTUS_SIZE:
+        if not 0 <= patch_y < farming.CACTUS_SIZE:
             raise AssertionError(f"Y coordinate {y} is outside the cactus patch")
 
         return patch_y, patch_x
@@ -164,12 +164,12 @@ def install_simulator(simulator: GridSimulator) -> None:
     field.South = SOUTH
     field.West = WEST
 
-    cactus.measure = simulator.measure
-    cactus.swap = simulator.swap
-    cactus.East = EAST
-    cactus.West = WEST
-    cactus.North = NORTH
-    cactus.South = SOUTH
+    farming.measure = simulator.measure
+    farming.swap = simulator.swap
+    farming.East = EAST
+    farming.West = WEST
+    farming.North = NORTH
+    farming.South = SOUTH
 
 
 def flatten(values: list[list[int]]) -> list[int]:
@@ -199,7 +199,7 @@ def is_sorted(values: list[list[int]]) -> bool:
 
 
 def sorted_grid() -> list[list[int]]:
-    size = cactus.CACTUS_SIZE
+    size = farming.CACTUS_SIZE
     values = []
 
     for value in range(10):
@@ -219,7 +219,7 @@ def sorted_grid() -> list[list[int]]:
 
 
 def checkerboard_grid() -> list[list[int]]:
-    size = cactus.CACTUS_SIZE
+    size = farming.CACTUS_SIZE
     grid = []
 
     for row in range(size):
@@ -247,7 +247,7 @@ def reverse_sorted_grid() -> list[list[int]]:
 
 def worst_case_grid() -> list[list[int]]:
     # Values decrease eastward and northward, stressing both sort passes.
-    size = cactus.CACTUS_SIZE
+    size = farming.CACTUS_SIZE
     grid = []
 
     for row in range(size):
@@ -262,7 +262,7 @@ def worst_case_grid() -> list[list[int]]:
 
 
 def random_grid(generator: random.Random) -> list[list[int]]:
-    size = cactus.CACTUS_SIZE
+    size = farming.CACTUS_SIZE
     grid = []
 
     for _ in range(size):
@@ -292,11 +292,11 @@ def assert_action_limits(name: str, actions: ActionCounts) -> None:
 
 def run_case(name: str, values: list[list[int]]) -> ActionCounts:
     original_values = flatten(values)
-    world_size = max(cactus.cactus_end_x(), cactus.cactus_end_y()) + 1
+    world_size = max(farming.cactus_end_x(), farming.cactus_end_y()) + 1
     simulator = GridSimulator(values, world_size)
     install_simulator(simulator)
 
-    cactus.sort_cactuses()
+    farming.sort_cactuses()
 
     if not is_sorted(simulator.values):
         raise AssertionError(f"{name}: grid is not sorted")
@@ -335,7 +335,7 @@ def main() -> None:
     tick_counts = [actions.estimated_ticks for actions in results]
 
     print(
-        f"Passed {len(results)} cases at {cactus.CACTUS_SIZE}x{cactus.CACTUS_SIZE}; "
+        f"Passed {len(results)} cases at {farming.CACTUS_SIZE}x{farming.CACTUS_SIZE}; "
         f"swap range={min(swap_counts)}..{max(swap_counts)}; "
         f"estimated tick range={min(tick_counts)}..{max(tick_counts)}"
     )

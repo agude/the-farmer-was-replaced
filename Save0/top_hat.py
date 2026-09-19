@@ -1,4 +1,4 @@
-from cactus import farm_cactus_cycle
+from farming import farm_cactus_cycle
 from farming import farm_carrot_cycle
 from farm_config import (
     CACTUS_REVERSE_SORT,

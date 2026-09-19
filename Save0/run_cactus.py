@@ -1,4 +1,4 @@
-from cactus import farm_cactus_patch
+from farming import farm_cactus_patch
 
 
 while True:

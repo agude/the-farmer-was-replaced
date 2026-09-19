@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import cactus  # noqa: E402
+import farming  # noqa: E402
 import field  # noqa: E402
 
 
@@ -24,9 +24,9 @@ class Entities:
     Dead_Pumpkin = "Dead Pumpkin"
 
 
-cactus.Entities = Entities
-cactus.FERTILIZE_CACTUS_HARVEST = False
-REAL_GROW_CACTUS_ROW_JOB = cactus.grow_cactus_row_job
+farming.Entities = Entities
+farming.FERTILIZE_CACTUS_HARVEST = False
+REAL_GROW_CACTUS_ROW_JOB = farming.grow_cactus_row_job
 recorded_jobs = []
 
 
@@ -85,13 +85,13 @@ def setup_recorded_cycle(child_capacity: int) -> DispatchSimulator:
     simulator = DispatchSimulator(child_capacity)
     simulator.install()
     recorded_jobs.clear()
-    cactus.get_world_size = lambda: 5
-    cactus.grow_cactus_row_job = record_growth
-    cactus.sort_cactus_row_job = record_row_sort
-    cactus.sort_cactus_column_job = record_column_sort
-    cactus.move_to = lambda x, y: simulator.events.append(("move", x, y))
-    cactus.can_harvest = lambda: True
-    cactus.harvest = lambda: simulator.events.append("harvest")
+    farming.get_world_size = lambda: 5
+    farming.grow_cactus_row_job = record_growth
+    farming.sort_cactus_row_job = record_row_sort
+    farming.sort_cactus_column_job = record_column_sort
+    farming.move_to = lambda x, y: simulator.events.append(("move", x, y))
+    farming.can_harvest = lambda: True
+    farming.harvest = lambda: simulator.events.append("harvest")
     return simulator
 
 
@@ -99,7 +99,7 @@ def test_region_geometry_and_capacity() -> None:
     for child_capacity in (0, 1, 4):
         simulator = setup_recorded_cycle(child_capacity)
 
-        if not cactus.farm_cactus_cycle(2, 3, 4, 3, False):
+        if not farming.farm_cactus_cycle(2, 3, 4, 3, False):
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         growth_jobs = []
@@ -134,7 +134,7 @@ def test_region_geometry_and_capacity() -> None:
 def test_phase_barriers() -> None:
     simulator = setup_recorded_cycle(2)
 
-    if not cactus.farm_cactus_cycle(0, 0, 2, 2, True):
+    if not farming.farm_cactus_cycle(0, 0, 2, 2, True):
         raise AssertionError("reverse cactus cycle reported failure")
 
     harvest_index = simulator.events.index("harvest")
@@ -166,8 +166,8 @@ def test_failed_phase_aborts_after_join() -> None:
         recorded_jobs.append(("row", job))
         return job[0] != 1
 
-    cactus.sort_cactus_row_job = fail_row_sort
-    if cactus.farm_cactus_cycle(0, 0, 2, 3, False):
+    farming.sort_cactus_row_job = fail_row_sort
+    if farming.farm_cactus_cycle(0, 0, 2, 3, False):
         raise AssertionError("failed cactus row sort reported success")
 
     if "harvest" in simulator.events:
@@ -178,12 +178,12 @@ def test_failed_phase_aborts_after_join() -> None:
 
 
 def test_real_growth_job_is_bounded() -> None:
-    cactus.grow_cactus_row_job = REAL_GROW_CACTUS_ROW_JOB
-    cactus.move_to = lambda x, y: None
-    cactus.distance_to = lambda x, y: 0
-    cactus.maintain_cactus_tile = lambda: True
+    farming.grow_cactus_row_job = REAL_GROW_CACTUS_ROW_JOB
+    farming.move_to = lambda x, y: None
+    farming.distance_to = lambda x, y: 0
+    farming.maintain_cactus_tile = lambda: True
 
-    if not cactus.grow_cactus_row_job((0, 0, 0, 1, 1, False)):
+    if not farming.grow_cactus_row_job((0, 0, 0, 1, 1, False)):
         raise AssertionError("mature single-tile cactus job reported failure")
 
 

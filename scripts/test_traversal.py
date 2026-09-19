@@ -14,7 +14,6 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import cactus  # noqa: E402
 import farming  # noqa: E402
 import sunflowers  # noqa: E402
 import field  # noqa: E402
@@ -78,11 +77,11 @@ def test_nearer_endpoint() -> None:
 def test_existing_patch_order() -> None:
     for module, start_x, start_y, width, height, name in (
         (
-            cactus,
-            cactus.CACTUS_START_X,
-            cactus.CACTUS_START_Y,
-            cactus.CACTUS_SIZE,
-            cactus.CACTUS_SIZE,
+            farming,
+            farming.CACTUS_START_X,
+            farming.CACTUS_START_Y,
+            farming.CACTUS_SIZE,
+            farming.CACTUS_SIZE,
             "cactus",
         ),
         (
@@ -103,9 +102,9 @@ def test_existing_patch_order() -> None:
         ),
     ):
         expected = expected_snake(start_x, start_y, width, height)
-        actual = module.get_cactus_positions() if module is cactus else None
-
-        if module is farming:
+        if name == "cactus":
+            actual = module.get_cactus_positions()
+        elif module is farming:
             actual = module.get_pumpkin_positions()
         elif module is sunflowers:
             actual = module.get_sunflower_positions()

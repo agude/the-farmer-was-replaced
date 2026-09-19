@@ -14,9 +14,8 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import cactus  # noqa: E402
-import fertilizing  # noqa: E402
 import farming  # noqa: E402
+import fertilizing  # noqa: E402
 
 
 class Items:
@@ -191,27 +190,27 @@ def test_pumpkin_harvest_scope_and_limit() -> None:
 
 
 def install_cactus_stubs() -> None:
-    cactus.get_cactus_positions = one_position
-    cactus.wait_for_cactuses = record_wait
-    cactus.sort_cactuses = record_sort
-    cactus.move_to = no_op
-    cactus.can_harvest = crop_is_ready
-    cactus.harvest = record_harvest
+    farming.get_cactus_positions = one_position
+    farming.wait_for_cactuses = record_wait
+    farming.sort_cactuses = record_sort
+    farming.move_to = no_op
+    farming.can_harvest = crop_is_ready
+    farming.harvest = record_harvest
 
     def record_cactus_cycle(*args):
         record_wait()
         record_sort()
-        return cactus.harvest_cactus()
+        return farming.harvest_cactus()
 
-    cactus.farm_cactus_cycle = record_cactus_cycle
+    farming.farm_cactus_cycle = record_cactus_cycle
 
 
 def test_cactus_harvest_scope_and_limit() -> None:
     install_cactus_stubs()
 
     reset_state()
-    cactus.FERTILIZE_CACTUS_HARVEST = True
-    cactus.farm_cactus_patch()
+    farming.FERTILIZE_CACTUS_HARVEST = True
+    farming.farm_cactus_patch()
 
     if events != ["wait", "sort", "fertilize", "harvest"]:
         raise AssertionError(f"cactus harvest order changed: {events}")
@@ -219,8 +218,8 @@ def test_cactus_harvest_scope_and_limit() -> None:
         raise AssertionError("cactus bulk harvest used multiple fertilizers")
 
     reset_state()
-    cactus.FERTILIZE_CACTUS_HARVEST = False
-    cactus.farm_cactus_patch()
+    farming.FERTILIZE_CACTUS_HARVEST = False
+    farming.farm_cactus_patch()
 
     if events != ["wait", "sort", "harvest"]:
         raise AssertionError(f"cactus scope flag ignored: {events}")
