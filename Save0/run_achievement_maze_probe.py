@@ -1,7 +1,7 @@
 # Run the disabled maze-placement diagnostic when explicitly enabled.
 
 from goals import ENABLE_MAZE_PLACEMENT_PROBE
-from achievement_maze import run_maze_placement_probe
+from goals import run_maze_placement_probe
 
 
 if ENABLE_MAZE_PLACEMENT_PROBE:

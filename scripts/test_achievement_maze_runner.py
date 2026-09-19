@@ -32,7 +32,7 @@ def test_runner_delegates_parallel_workers_and_reports_delta() -> None:
         for alias in node.names
     }
     expected_imports = {
-        ("achievement_maze", "run_maze_workers"),
+        ("goals", "run_maze_workers"),
         ("goals", "get_elapsed_time"),
         ("goals", "get_item_delta"),
         ("goals", "get_items_per_minute"),

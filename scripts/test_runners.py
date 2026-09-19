@@ -28,7 +28,7 @@ RUNNERS = {
         "run_polculture_workers",
     ),
     "run_achievement_maze.py": (
-        "achievement_maze",
+        "goals",
         "run_maze_workers",
     ),
 }

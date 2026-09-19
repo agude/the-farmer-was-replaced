@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 PROBE_RUNNER = SAVE_DIRECTORY / "run_achievement_maze_probe.py"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_maze as layout  # noqa: E402
+import goals as layout  # noqa: E402
 
 
 class RectangleMazeSimulator:

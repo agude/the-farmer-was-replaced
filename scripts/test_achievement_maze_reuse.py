@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_maze as reusable  # noqa: E402
+import goals as reusable  # noqa: E402
 import field  # noqa: E402
 
 

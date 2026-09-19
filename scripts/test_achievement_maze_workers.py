@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_maze as workers  # noqa: E402
+import goals as workers  # noqa: E402
 
 
 def result(reason, completed=0):
@@ -77,7 +77,7 @@ def test_persistent_child_replaces_completed_maze() -> None:
 
 
 def test_scheduler_has_no_shared_correctness_state() -> None:
-    source = (SAVE_DIRECTORY / "achievement_maze.py").read_text()
+    source = (SAVE_DIRECTORY / "goals.py").read_text()
     if "global " in source:
         raise AssertionError("maze scheduler uses module-global correctness state")
     if "dispatch_indexed_jobs" in source:

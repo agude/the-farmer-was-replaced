@@ -531,6 +531,7 @@ def test_primary_clear_failure_reports_observed_entity() -> None:
 def test_polyculture_production_never_calls_clear() -> None:
     source = (SAVE_DIRECTORY / "goals.py").read_text()
     source = source.split("# Hay Master and Carrot Master polyculture goals", 1)[1]
+    source = source.split("# Reusable maze goals", 1)[0]
     if "clear(" in source:
         raise AssertionError("polyculture production uses farm-wide clear")
 

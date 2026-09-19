@@ -210,6 +210,7 @@ def test_manager_does_not_wait_for_running_children() -> None:
 def test_worker_manager_has_no_global_correctness_state() -> None:
     source = (SAVE_DIRECTORY / "goals.py").read_text()
     source = source.split("# Hay Master and Carrot Master polyculture goals", 1)[1]
+    source = source.split("# Reusable maze goals", 1)[0]
     if "global " in source:
         raise AssertionError("polyculture worker correctness uses module globals")
     if "dispatch_indexed_jobs" in source:

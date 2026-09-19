@@ -1,8 +1,8 @@
 # Bounded producers used only by reset progression.
 
-from achievement_maze import MAZE_WORKER_COMPLETE
-from achievement_maze import get_reusable_maze_substance_budget
-from achievement_maze import run_reusable_maze_worker
+from goals import MAZE_WORKER_COMPLETE
+from goals import get_reusable_maze_substance_budget
+from goals import run_reusable_maze_worker
 from farming import get_apple_cactus_cost
 from farming import get_full_run_cactus_cost
 from farming import run_dinosaur_once

@@ -1,6 +1,6 @@
 # Continuously run parallel reusable mazes for Maze Master.
 
-from achievement_maze import run_maze_workers
+from goals import run_maze_workers
 from goals import get_elapsed_time
 from goals import get_item_delta
 from goals import get_items_per_minute

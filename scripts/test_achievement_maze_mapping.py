@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import achievement_maze as maze  # noqa: E402
+import goals as maze  # noqa: E402
 
 
 class MazeSimulator:
