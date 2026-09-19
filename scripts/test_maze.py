@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import maze  # noqa: E402
-import planting  # noqa: E402
+import field  # noqa: E402
 
 
 class Entities:
@@ -44,8 +44,8 @@ maze.Entities = Entities
 maze.Grounds = Grounds
 maze.Items = Items
 maze.Unlocks = Unlocks
-planting.Entities = Entities
-planting.Grounds = Grounds
+field.Entities = Entities
+field.Grounds = Grounds
 
 
 class MazePathSimulator:
@@ -159,13 +159,13 @@ class FarmSimulator:
     def install(self) -> None:
         maze.clear = self.clear
         maze.get_ground_type = self.get_ground_type
-        planting.get_ground_type = self.get_ground_type
+        field.get_ground_type = self.get_ground_type
         maze.get_world_size = self.get_world_size
         maze.num_items = self.num_items
         maze.num_unlocked = self.num_unlocked
         maze.plant = self.plant
         maze.till = self.till
-        planting.till = self.till
+        field.till = self.till
         maze.use_item = self.use_item
         maze.solve_maze = self.solve_maze
 

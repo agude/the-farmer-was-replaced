@@ -1,6 +1,6 @@
 from farm_config import GOLD_TARGET
 from farm_config import WEIRD_SUBSTANCE_RESERVE
-from planting import ensure_ground_for_entity
+from field import ensure_ground_for_entity
 
 
 def get_maze_substance_cost() -> int:

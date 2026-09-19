@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import reset_farmers as farmers  # noqa: E402
-import planting  # noqa: E402
+import field  # noqa: E402
 
 
 ORIGINAL_FARM_CROP = farmers.farm_crop
@@ -67,20 +67,20 @@ def install() -> None:
     farmers.Unlocks = Unlocks
     grounds = type("Grounds", (), {"Grassland": "Grassland", "Soil": "Soil"})
     farmers.Grounds = grounds
-    planting.Entities = Entities
-    planting.Grounds = grounds
+    field.Entities = Entities
+    field.Grounds = grounds
     farmers.num_unlocked = lambda _unlock: 1
     farmers.get_world_size = lambda: 4
     farmers.num_items = lambda _item: 0
     farmers.get_cost = lambda _entity: {}
     farmers.move_to = lambda _x, _y: None
     farmers.get_entity_type = lambda: Entities.Grass
-    planting.get_ground_type = lambda: grounds.Grassland
+    field.get_ground_type = lambda: grounds.Grassland
     farmers.can_harvest = lambda: False
     farmers.get_water = lambda: 1
     farmers.use_item = lambda _item: True
     farmers.till = lambda: None
-    planting.till = lambda: None
+    field.till = lambda: None
     farmers.plant = lambda _entity: True
     farmers.harvest = lambda: True
     farmers.clear = lambda: None
@@ -94,16 +94,16 @@ def test_wood_preparation_repairs_soil_and_preserves_grassland() -> None:
     ground = [farmers.Grounds.Soil]
     till_calls = []
 
-    planting.get_ground_type = lambda: ground[0]
+    field.get_ground_type = lambda: ground[0]
 
     def till() -> None:
         till_calls.append(True)
         ground[0] = farmers.Grounds.Grassland
 
-    planting.till = till
+    field.till = till
     farmers.get_entity_type = lambda: None
     farmers.get_cost = lambda _entity: {}
-    farmers.ensure_ground_for_entity = planting.ensure_ground_for_entity
+    farmers.ensure_ground_for_entity = field.ensure_ground_for_entity
 
     if not farmers.prepare_crop(Entities.Bush, 0):
         raise AssertionError("Wood preparation failed from Soil")

@@ -18,7 +18,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
-import navigation  # noqa: E402
+import field  # noqa: E402
 
 
 EAST = "East"
@@ -155,14 +155,14 @@ class GridSimulator:
 
 
 def install_simulator(simulator: GridSimulator) -> None:
-    navigation.get_world_size = simulator.get_world_size
-    navigation.get_pos_x = simulator.get_pos_x
-    navigation.get_pos_y = simulator.get_pos_y
-    navigation.move = simulator.move
-    navigation.East = EAST
-    navigation.North = NORTH
-    navigation.South = SOUTH
-    navigation.West = WEST
+    field.get_world_size = simulator.get_world_size
+    field.get_pos_x = simulator.get_pos_x
+    field.get_pos_y = simulator.get_pos_y
+    field.move = simulator.move
+    field.East = EAST
+    field.North = NORTH
+    field.South = SOUTH
+    field.West = WEST
 
     cactus.measure = simulator.measure
     cactus.swap = simulator.swap

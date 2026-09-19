@@ -1,4 +1,4 @@
-from navigation import move_to
+from field import move_to
 from parallel_farming import dispatch_indexed_jobs
 from regular_farming import tend_regular_tile
 

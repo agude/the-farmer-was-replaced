@@ -7,12 +7,12 @@ from farm_config import (
     FERTILIZE_CACTUS_HARVEST,
 )
 from fertilizing import fertilize_before_harvest
-from navigation import distance_to, move_to
+from field import distance_to, move_to
 from parallel_farming import dispatch_indexed_jobs
-from planting import ensure_soil
+from field import ensure_soil
 import traversal
 from traversal import get_snake_positions
-from watering import water_if_dry
+from field import water_if_dry
 
 
 def cactus_end_x() -> int:

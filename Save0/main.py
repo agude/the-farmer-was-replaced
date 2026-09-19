@@ -1,4 +1,4 @@
-from navigation import move_to
+from field import move_to
 from cactus import farm_cactus_patch
 from farm_config import (
     ENABLE_CACTUS_PATCH,

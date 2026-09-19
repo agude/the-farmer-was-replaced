@@ -1,7 +1,7 @@
 from farm_config import REGULAR_WATER_THRESHOLD
-from navigation import move_to
+from field import move_to
 from parallel_farming import dispatch_indexed_jobs
-from watering import water_if_dry
+from field import water_if_dry
 
 
 def random_color_hat():

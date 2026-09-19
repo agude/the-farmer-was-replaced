@@ -6,8 +6,8 @@ from achievement_maze import run_reusable_maze_worker
 from dinosaurs import get_apple_cactus_cost
 from dinosaurs import get_full_run_cactus_cost
 from dinosaurs import run_dinosaur_once
-from navigation import move_to
-from planting import ensure_ground_for_entity
+from field import move_to
+from field import ensure_ground_for_entity
 
 
 MAX_INPUT_DEPTH = 4

@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
-import planting  # noqa: E402
+import field  # noqa: E402
 import pumpkins  # noqa: E402
 import sunflowers  # noqa: E402
 
@@ -36,8 +36,8 @@ class Grounds:
     Soil = "Soil"
 
 
-planting.Entities = Entities
-planting.Grounds = Grounds
+field.Entities = Entities
+field.Grounds = Grounds
 cactus.Entities = Entities
 pumpkins.Entities = Entities
 sunflowers.Entities = Entities
@@ -51,10 +51,10 @@ class PlantSimulator:
         self.water_calls = 0
 
     def install(self) -> None:
-        planting.get_entity_type = self.get_entity_type
-        planting.get_ground_type = self.get_ground_type
-        planting.till = self.till
-        planting.plant = self.plant
+        field.get_entity_type = self.get_entity_type
+        field.get_ground_type = self.get_ground_type
+        field.till = self.till
+        field.plant = self.plant
 
         cactus.ensure_soil = self.ensure_soil
         cactus.plant = self.plant
@@ -105,8 +105,8 @@ class GroundSimulator:
         self.till_calls = 0
 
     def install(self) -> None:
-        planting.get_ground_type = self.get_ground_type
-        planting.till = self.till
+        field.get_ground_type = self.get_ground_type
+        field.till = self.till
 
     def get_ground_type(self):
         return self.ground
@@ -123,14 +123,14 @@ def test_generic_target_propagates_plant_result() -> None:
     simulator = PlantSimulator(False)
     simulator.install()
 
-    if planting.plant_target_entity(Entities.Carrot):
+    if field.plant_target_entity(Entities.Carrot):
         raise AssertionError("failed carrot planting reported success")
 
-    if planting.plant_target_entity(Entities.Tree):
+    if field.plant_target_entity(Entities.Tree):
         raise AssertionError("failed tree planting reported success")
 
     simulator.entity = Entities.Carrot
-    if not planting.plant_target_entity(Entities.Carrot):
+    if not field.plant_target_entity(Entities.Carrot):
         raise AssertionError("existing target was reported as failed")
 
 
@@ -146,13 +146,13 @@ def test_crop_ground_policy_is_idempotent_for_every_supported_entity() -> None:
     }
 
     for entity, expected_ground in expected_grounds.items():
-        if planting.get_required_ground(entity) != expected_ground:
+        if field.get_required_ground(entity) != expected_ground:
             raise AssertionError(f"wrong ground policy for {entity}")
 
         for starting_ground in (Grounds.Grassland, Grounds.Soil):
             simulator = GroundSimulator(starting_ground)
             simulator.install()
-            if not planting.ensure_ground_for_entity(entity):
+            if not field.ensure_ground_for_entity(entity):
                 raise AssertionError(f"ground preparation failed for {entity}")
             if simulator.ground != expected_ground:
                 raise AssertionError(f"wrong final ground for {entity}: {simulator.ground}")
@@ -165,9 +165,9 @@ def test_unknown_crop_has_no_ground_policy() -> None:
     simulator = GroundSimulator(Grounds.Soil)
     simulator.install()
 
-    if planting.get_required_ground("Unknown") is not None:
+    if field.get_required_ground("Unknown") is not None:
         raise AssertionError("unsupported crop received a ground policy")
-    if planting.ensure_ground_for_entity("Unknown"):
+    if field.ensure_ground_for_entity("Unknown"):
         raise AssertionError("unsupported crop ground preparation succeeded")
     if simulator.till_calls:
         raise AssertionError("unsupported crop changed the ground")

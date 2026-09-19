@@ -1,8 +1,8 @@
 from farm_config import REGULAR_WATER_THRESHOLD
-from navigation import move_to
+from field import move_to
 from parallel_farming import dispatch_indexed_jobs
-from planting import plant_target_entity
-from watering import water_if_dry
+from field import plant_target_entity
+from field import water_if_dry
 
 
 def get_tree_target(x: int, y: int):

@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import achievement_maze as reusable  # noqa: E402
-import planting  # noqa: E402
+import field  # noqa: E402
 
 
 class Entities:
@@ -61,15 +61,15 @@ class ReuseSimulator:
         reusable.Grounds = Grounds
         reusable.Items = Items
         reusable.Unlocks = Unlocks
-        planting.Entities = Entities
-        planting.Grounds = Grounds
+        field.Entities = Entities
+        field.Grounds = Grounds
         reusable.num_unlocked = lambda _unlock: 2
         reusable.num_items = lambda _item: self.inventory
         reusable.get_world_size = lambda: 32
         reusable.get_ground_type = lambda: Grounds.Grassland
-        planting.get_ground_type = reusable.get_ground_type
+        field.get_ground_type = reusable.get_ground_type
         reusable.till = lambda: self.events.append("till")
-        planting.till = reusable.till
+        field.till = reusable.till
         reusable.plant = self.plant
         reusable.use_item = self.use_item
         reusable.get_entity_type = self.get_entity_type

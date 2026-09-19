@@ -6,12 +6,12 @@ from farm_config import (
     SUNFLOWER_WATER_THRESHOLD,
     SUNFLOWER_WIDTH,
 )
-from navigation import distance_to, move_to
+from field import distance_to, move_to
 from parallel_farming import dispatch_indexed_jobs
-from planting import ensure_soil
+from field import ensure_soil
 import traversal
 from traversal import get_snake_positions
-from watering import water_if_dry
+from field import water_if_dry
 
 
 SUNFLOWER_MIN_PETALS = 7

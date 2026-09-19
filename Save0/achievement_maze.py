@@ -4,8 +4,8 @@ from achievement_config import MAZE_REGION_COLUMNS
 from achievement_config import MAZE_REGION_COUNT
 from achievement_config import MAZE_REGION_ROWS
 from achievement_config import MAZE_REGION_SIZE
-from navigation import move_to
-from planting import ensure_ground_for_entity
+from field import move_to
+from field import ensure_ground_for_entity
 
 
 MAZE_WORLD_WIDTH = MAZE_REGION_COLUMNS * MAZE_REGION_SIZE

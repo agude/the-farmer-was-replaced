@@ -1,4 +1,4 @@
-from navigation import distance_to
+from field import distance_to
 
 
 def get_snake_positions(start_x: int, start_y: int, width: int, height: int):
