@@ -1,4 +1,4 @@
-from pumpkins import farm_pumpkin_cycle
+from farming import farm_pumpkin_cycle
 
 
 while True:

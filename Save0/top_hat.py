@@ -6,7 +6,7 @@ from farm_config import (
 )
 from farming import farm_hay_cycle
 from maze import farm_mazes, get_maze_substance_cost
-from pumpkins import farm_pumpkin_cycle
+from farming import farm_pumpkin_cycle
 from resource_costs import (
     can_afford_cost,
     get_planting_budget,

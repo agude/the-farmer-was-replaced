@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import field  # noqa: E402
-import pumpkins  # noqa: E402
+import farming  # noqa: E402
 
 
 class Entities:
@@ -23,9 +23,9 @@ class Entities:
     Dead_Pumpkin = "Dead Pumpkin"
 
 
-pumpkins.Entities = Entities
-pumpkins.FERTILIZE_PUMPKIN_HARVEST = False
-REAL_GROW_PUMPKIN_ROW = pumpkins.grow_pumpkin_row_until_ready
+farming.Entities = Entities
+farming.FERTILIZE_PUMPKIN_HARVEST = False
+REAL_GROW_PUMPKIN_ROW = farming.grow_pumpkin_row_until_ready
 recorded_rows = []
 
 
@@ -71,18 +71,18 @@ class DispatchSimulator:
 
 
 def test_rows_cover_world_with_reduced_capacity() -> None:
-    pumpkins.get_world_size = lambda: 5
-    pumpkins.grow_pumpkin_row_until_ready = record_successful_row
+    farming.get_world_size = lambda: 5
+    farming.grow_pumpkin_row_until_ready = record_successful_row
 
     for child_capacity in (0, 1, 4):
         simulator = DispatchSimulator(child_capacity)
         simulator.install()
         recorded_rows.clear()
-        pumpkins.move_to = lambda x, y: None
-        pumpkins.can_harvest = lambda: True
-        pumpkins.harvest = lambda: None
+        farming.move_to = lambda x, y: None
+        farming.can_harvest = lambda: True
+        farming.harvest = lambda: None
 
-        if not pumpkins.farm_pumpkin_cycle():
+        if not farming.farm_pumpkin_cycle():
             raise AssertionError(f"capacity {child_capacity} reported failure")
 
         if sorted(recorded_rows) != list(range(5)):
@@ -97,13 +97,13 @@ def test_rows_cover_world_with_reduced_capacity() -> None:
 def test_full_cycle_has_one_post_barrier_harvest() -> None:
     simulator = DispatchSimulator(2)
     simulator.install()
-    pumpkins.get_world_size = lambda: 4
-    pumpkins.grow_pumpkin_row_until_ready = record_successful_row
-    pumpkins.move_to = lambda x, y: simulator.events.append(("move", x, y))
-    pumpkins.can_harvest = lambda: True
-    pumpkins.harvest = lambda: simulator.events.append("harvest")
+    farming.get_world_size = lambda: 4
+    farming.grow_pumpkin_row_until_ready = record_successful_row
+    farming.move_to = lambda x, y: simulator.events.append(("move", x, y))
+    farming.can_harvest = lambda: True
+    farming.harvest = lambda: simulator.events.append("harvest")
 
-    if not pumpkins.farm_pumpkin_cycle():
+    if not farming.farm_pumpkin_cycle():
         raise AssertionError("successful pumpkin cycle reported failure")
 
     if simulator.events.count("harvest") != 1:
@@ -127,16 +127,16 @@ def test_full_cycle_has_one_post_barrier_harvest() -> None:
 def test_failed_worker_aborts_before_harvest() -> None:
     simulator = DispatchSimulator(2)
     simulator.install()
-    pumpkins.get_world_size = lambda: 4
-    pumpkins.move_to = lambda x, y: simulator.events.append(("move", x, y))
-    pumpkins.can_harvest = lambda: True
-    pumpkins.harvest = lambda: simulator.events.append("harvest")
+    farming.get_world_size = lambda: 4
+    farming.move_to = lambda x, y: simulator.events.append(("move", x, y))
+    farming.can_harvest = lambda: True
+    farming.harvest = lambda: simulator.events.append("harvest")
 
     def fail_row(row_y: int) -> bool:
         return row_y != 1
 
-    pumpkins.grow_pumpkin_row_until_ready = fail_row
-    if pumpkins.farm_pumpkin_cycle():
+    farming.grow_pumpkin_row_until_ready = fail_row
+    if farming.farm_pumpkin_cycle():
         raise AssertionError("failed pumpkin row reported cycle success")
 
     if "harvest" in simulator.events:
@@ -147,13 +147,13 @@ def test_failed_worker_aborts_before_harvest() -> None:
 
 
 def test_real_row_is_bounded() -> None:
-    pumpkins.grow_pumpkin_row_until_ready = REAL_GROW_PUMPKIN_ROW
-    pumpkins.get_world_size = lambda: 1
-    pumpkins.distance_to = lambda x, y: 0
-    pumpkins.move_to = lambda x, y: None
-    pumpkins.pumpkin_is_ready = lambda: True
+    farming.grow_pumpkin_row_until_ready = REAL_GROW_PUMPKIN_ROW
+    farming.get_world_size = lambda: 1
+    farming.distance_to = lambda x, y: 0
+    farming.move_to = lambda x, y: None
+    farming.pumpkin_is_ready = lambda: True
 
-    if not pumpkins.grow_pumpkin_row_until_ready(0):
+    if not farming.grow_pumpkin_row_until_ready(0):
         raise AssertionError("mature single-tile pumpkin row reported failure")
 
 

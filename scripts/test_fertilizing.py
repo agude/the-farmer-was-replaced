@@ -16,7 +16,6 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
 import fertilizing  # noqa: E402
-import pumpkins  # noqa: E402
 import farming  # noqa: E402
 
 
@@ -166,17 +165,17 @@ def test_unharvestable_regular_crop_is_not_fertilized() -> None:
 
 
 def install_pumpkin_stubs() -> None:
-    pumpkins.get_pumpkin_positions = one_position
-    pumpkins.wait_for_positions = record_wait
-    pumpkins.harvest = record_harvest
+    farming.get_pumpkin_positions = one_position
+    farming.wait_for_positions = record_wait
+    farming.harvest = record_harvest
 
 
 def test_pumpkin_harvest_scope_and_limit() -> None:
     install_pumpkin_stubs()
 
     reset_state()
-    pumpkins.FERTILIZE_PUMPKIN_HARVEST = True
-    pumpkins.farm_pumpkin_patch()
+    farming.FERTILIZE_PUMPKIN_HARVEST = True
+    farming.farm_pumpkin_patch()
 
     if events != ["wait", "fertilize", "harvest"]:
         raise AssertionError(f"pumpkin harvest order changed: {events}")
@@ -184,8 +183,8 @@ def test_pumpkin_harvest_scope_and_limit() -> None:
         raise AssertionError("pumpkin bulk harvest used multiple fertilizers")
 
     reset_state()
-    pumpkins.FERTILIZE_PUMPKIN_HARVEST = False
-    pumpkins.farm_pumpkin_patch()
+    farming.FERTILIZE_PUMPKIN_HARVEST = False
+    farming.farm_pumpkin_patch()
 
     if events != ["wait", "harvest"]:
         raise AssertionError(f"pumpkin scope flag ignored: {events}")

@@ -16,7 +16,7 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
 import field  # noqa: E402
-import pumpkins  # noqa: E402
+import farming  # noqa: E402
 import sunflowers  # noqa: E402
 
 
@@ -39,7 +39,7 @@ class Grounds:
 field.Entities = Entities
 field.Grounds = Grounds
 cactus.Entities = Entities
-pumpkins.Entities = Entities
+farming.Entities = Entities
 sunflowers.Entities = Entities
 
 
@@ -61,10 +61,10 @@ class PlantSimulator:
         cactus.get_entity_type = self.get_entity_type
         cactus.water_if_dry = self.water_if_dry
 
-        pumpkins.ensure_soil = self.ensure_soil
-        pumpkins.plant = self.plant
-        pumpkins.get_entity_type = self.get_entity_type
-        pumpkins.water_if_dry = self.water_if_dry
+        farming.ensure_soil = self.ensure_soil
+        farming.plant = self.plant
+        farming.get_entity_type = self.get_entity_type
+        farming.water_if_dry = self.water_if_dry
 
         sunflowers.ensure_soil = self.ensure_soil
         sunflowers.plant = self.plant
@@ -180,7 +180,7 @@ def test_crop_plant_helpers_propagate_failure() -> None:
     if cactus.plant_cactus():
         raise AssertionError("failed cactus planting reported success")
 
-    if pumpkins.plant_pumpkin():
+    if farming.plant_pumpkin():
         raise AssertionError("failed pumpkin planting reported success")
 
     if sunflowers.plant_sunflower():
@@ -194,7 +194,7 @@ def test_readiness_stops_after_failed_plant() -> None:
     simulator = PlantSimulator(False)
     simulator.install()
 
-    if pumpkins.pumpkin_is_ready() is not None:
+    if farming.pumpkin_is_ready() is not None:
         raise AssertionError("failed pumpkin replacement did not return failure")
 
     if cactus.maintain_cactus_tile() is not None:
@@ -204,10 +204,10 @@ def test_readiness_stops_after_failed_plant() -> None:
         raise AssertionError("failed sunflower preparation reported success")
 
     cactus.distance_to = lambda x, y: 0
-    pumpkins.distance_to = lambda x, y: 0
+    farming.distance_to = lambda x, y: 0
     sunflowers.distance_to = lambda x, y: 0
-    pumpkins.move_to = lambda x, y: None
-    if pumpkins.wait_for_positions([(0, 0)]):
+    farming.move_to = lambda x, y: None
+    if farming.wait_for_positions([(0, 0)]):
         raise AssertionError("pumpkin readiness loop ignored failed planting")
 
     cactus.move_to = lambda x, y: None

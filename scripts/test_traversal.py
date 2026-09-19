@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import cactus  # noqa: E402
-import pumpkins  # noqa: E402
+import farming  # noqa: E402
 import sunflowers  # noqa: E402
 import field  # noqa: E402
 
@@ -86,11 +86,11 @@ def test_existing_patch_order() -> None:
             "cactus",
         ),
         (
-            pumpkins,
-            pumpkins.PUMPKIN_START_X,
-            pumpkins.PUMPKIN_START_Y,
-            pumpkins.PUMPKIN_SIZE,
-            pumpkins.PUMPKIN_SIZE,
+            farming,
+            farming.PUMPKIN_START_X,
+            farming.PUMPKIN_START_Y,
+            farming.PUMPKIN_SIZE,
+            farming.PUMPKIN_SIZE,
             "pumpkin",
         ),
         (
@@ -105,7 +105,7 @@ def test_existing_patch_order() -> None:
         expected = expected_snake(start_x, start_y, width, height)
         actual = module.get_cactus_positions() if module is cactus else None
 
-        if module is pumpkins:
+        if module is farming:
             actual = module.get_pumpkin_positions()
         elif module is sunflowers:
             actual = module.get_sunflower_positions()
