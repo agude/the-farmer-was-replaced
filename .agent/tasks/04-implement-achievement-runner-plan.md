@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T19:27:14.661079+00:00"
+updated: "2026-09-19T19:31:18.356904+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Task 2 complete: commit 05fa7d0 makes primary setup reuse natural Grass, replace conflicting owned entities, ensure Carrot soil, and report primary clear failures. Focused polyculture/runner tests and elevated just check pass.
+Task 3 complete: commit f0ca2ff makes optional Water failure nonfatal after successful primary or companion planting in both modes. Focused polyculture/runner tests and elevated just check pass.
 
 ## Notes
 
@@ -212,3 +212,7 @@ Task 2 complete: commit 05fa7d0 makes primary setup reuse natural Grass, replace
 ### 2026-09-19T19:27:14.661065+00:00
 
 Task 3 complete: commit f0ca2ff makes optional Water failure nonfatal after successful primary or companion planting in both modes. Focused polyculture/runner tests and elevated just check pass.
+
+### 2026-09-19T19:31:18.356890+00:00
+
+Task 4 complete: commit cbf9d51 adds bounded optimistic Carrot planting, live-cost reads, owned Hay replenishment, single unsupported-input diagnostics, and shared-inventory contention coverage. Focused polyculture/runner tests and elevated just check pass.

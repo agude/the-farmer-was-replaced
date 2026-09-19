@@ -13,8 +13,12 @@ GUARD_ROLE = "guard"
 
 TEMPLATE_SIZE = 8
 MAX_TRANSACTION_ATTEMPTS = 3
+MAX_PRIMARY_PLANT_ATTEMPTS = 3
 MAX_PRIMARY_WAIT_CHECKS = 1000000
 MAX_STAGNANT_PRIMARY_CHECKS = 1000
+PRIMARY_SETUP_SUCCESS = 1
+PRIMARY_SETUP_FAILURE = 0
+PRIMARY_INPUT_FAILURE = -1
 
 
 def is_supported_mode(mode) -> bool:
@@ -171,7 +175,7 @@ def plant_entity_for_transaction(entity) -> bool:
     return water_after_planting()
 
 
-def report_input_replenishment_failure(primary_x: int, primary_y: int, item) -> bool:
+def report_input_replenishment_failure(primary_x: int, primary_y: int, item) -> int:
     quick_print(
         "Polyculture input replenishment failed: primary=("
         + str(primary_x)
@@ -181,7 +185,7 @@ def report_input_replenishment_failure(primary_x: int, primary_y: int, item) -> 
         + str(item)
         + " phase=input-replenishment"
     )
-    return False
+    return PRIMARY_INPUT_FAILURE
 
 
 def plant_hay_supply(primary_x: int, primary_y: int) -> bool:
@@ -234,8 +238,9 @@ def validate_primary_cost(primary_x: int, primary_y: int, cost) -> bool:
 
 def ensure_primary_inputs(primary_x: int, primary_y: int, primary_entity) -> bool:
     cost = get_cost(primary_entity)
-    if not validate_primary_cost(primary_x, primary_y, cost):
-        return False
+    validation_result = validate_primary_cost(primary_x, primary_y, cost)
+    if validation_result != PRIMARY_SETUP_SUCCESS:
+        return validation_result
 
     for item in cost:
         missing_amount = cost[item] - num_items(item)
@@ -245,41 +250,46 @@ def ensure_primary_inputs(primary_x: int, primary_y: int, primary_entity) -> boo
             return report_input_replenishment_failure(primary_x, primary_y, item)
 
     move_to(primary_x, primary_y)
-    refreshed_cost = get_cost(primary_entity)
-    if not validate_primary_cost(primary_x, primary_y, refreshed_cost):
-        return False
-
-    for item in refreshed_cost:
-        if num_items(item) < refreshed_cost[item]:
-            return report_input_replenishment_failure(primary_x, primary_y, item)
-
     return True
 
 
 def plant_primary_for_transaction(primary_x: int, primary_y: int, primary_entity) -> bool:
-    if primary_entity == Entities.Carrot and not ensure_primary_inputs(
-        primary_x,
-        primary_y,
-        primary_entity,
-    ):
-        return False
+    if primary_entity != Entities.Carrot:
+        return plant_entity_for_transaction(primary_entity)
 
-    return plant_entity_for_transaction(primary_entity)
+    for _attempt in range(MAX_PRIMARY_PLANT_ATTEMPTS):
+        input_result = ensure_primary_inputs(primary_x, primary_y, primary_entity)
+        if input_result != PRIMARY_SETUP_SUCCESS:
+            return input_result
+
+        move_to(primary_x, primary_y)
+        if not ensure_ground_for_entity(primary_entity):
+            return False
+        if plant(primary_entity):
+            return water_after_planting()
+        if get_entity_type() != None:
+            return False
+
+    return False
 
 
-def establish_primary(primary_x: int, primary_y: int, primary_entity) -> bool:
+def establish_primary_result(primary_x: int, primary_y: int, primary_entity):
     current_entity = get_entity_type()
 
     if current_entity == primary_entity:
-        return True
+        return PRIMARY_SETUP_SUCCESS
 
     if current_entity != None:
         # An unguarded harvest intentionally clears the owned primary tile.
         harvest()
         if get_entity_type() != None:
-            return False
+            return PRIMARY_SETUP_FAILURE
 
     return plant_primary_for_transaction(primary_x, primary_y, primary_entity)
+
+
+def establish_primary(primary_x: int, primary_y: int, primary_entity) -> bool:
+    return establish_primary_result(primary_x, primary_y, primary_entity) == PRIMARY_SETUP_SUCCESS
 
 
 def get_transaction_companion(primary_x: int, primary_y: int, mode):
@@ -429,7 +439,14 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
     for _attempt in range(MAX_TRANSACTION_ATTEMPTS):
         move_to(primary_x, primary_y)
 
-        if not establish_primary(primary_x, primary_y, primary_entity):
+        primary_setup_result = establish_primary_result(
+            primary_x,
+            primary_y,
+            primary_entity,
+        )
+        if primary_setup_result != PRIMARY_SETUP_SUCCESS:
+            if primary_setup_result == PRIMARY_INPUT_FAILURE:
+                return False
             return report_transaction_failure(
                 primary_x,
                 primary_y,
@@ -533,7 +550,14 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
 
             move_to(primary_x, primary_y)
 
-        if not plant_primary_for_transaction(primary_x, primary_y, primary_entity):
+        primary_replant_result = plant_primary_for_transaction(
+            primary_x,
+            primary_y,
+            primary_entity,
+        )
+        if primary_replant_result != PRIMARY_SETUP_SUCCESS:
+            if primary_replant_result == PRIMARY_INPUT_FAILURE:
+                return False
             return report_transaction_failure(
                 primary_x,
                 primary_y,

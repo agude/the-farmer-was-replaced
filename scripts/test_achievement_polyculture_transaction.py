@@ -519,9 +519,14 @@ class CarrotSequenceSimulator(TransactionSimulator):
         self.supply_visits_before_exhaustion = None
         self.supply_harvests = 0
         self.harvest_outputs = []
+        self.inject_hay_race = False
+        self.hay_race_consumptions = 0
+        self.carrot_plant_attempts = 0
+        self.carrot_cost_reads = 0
 
     def get_cost(self, entity):
         if entity == Entities.Carrot:
+            self.carrot_cost_reads += 1
             return {Items.Hay: 1}
         return {}
 
@@ -531,6 +536,14 @@ class CarrotSequenceSimulator(TransactionSimulator):
             self.supply_visits += 1
 
     def plant(self, entity) -> bool:
+        if entity == Entities.Carrot:
+            self.carrot_plant_attempts += 1
+            if self.inject_hay_race:
+                self.inventory[Items.Hay] = max(self.inventory.get(Items.Hay, 0) - 1, 0)
+                self.inject_hay_race = False
+                self.hay_race_consumptions += 1
+                self.events.append(("worker-b-consume", Items.Hay))
+
         costs = {
             Entities.Grass: {},
             Entities.Bush: {},
@@ -786,12 +799,47 @@ def test_unsupported_carrot_input_reports_replenishment_phase() -> None:
 
     if transaction.perform_polculture_transaction(3, 3, transaction.CARROT_MODE):
         raise AssertionError("unsupported Carrot input reported success")
-    messages = [message for message in simulator.messages if "phase=input-replenishment" in message]
-    if len(messages) != 1:
-        raise AssertionError(f"unsupported input was not reported clearly: {simulator.messages}")
-    message = messages[0]
+    if len(simulator.messages) != 1:
+        raise AssertionError(f"unsupported input was not reported once: {simulator.messages}")
+    message = simulator.messages[0]
+    if "phase=input-replenishment" not in message:
+        raise AssertionError(f"unsupported input was not reported clearly: {message}")
     if "item=Wood" not in message:
         raise AssertionError(f"unsupported input diagnostic is incomplete: {message}")
+
+
+def test_carrot_plant_race_replenishes_owned_hay_supply() -> None:
+    simulator = CarrotSequenceSimulator()
+    simulator.inventory[Items.Hay] = 1
+    simulator.inject_hay_race = True
+    simulator.install()
+
+    if not transaction.perform_polculture_transaction(3, 3, transaction.CARROT_MODE):
+        raise AssertionError("Carrot worker did not recover from contested planting")
+    if simulator.hay_race_consumptions != 1:
+        raise AssertionError("Carrot test did not inject one shared Hay consumption")
+    if simulator.carrot_plant_attempts < 2:
+        raise AssertionError("Carrot contention did not cause a real failed plant call")
+    if simulator.supply_harvests == 0:
+        raise AssertionError("Carrot contention did not replenish Hay from the owned supply")
+    for event in simulator.events:
+        if event[0] == "move" and not (0 <= event[1] < 8 and 0 <= event[2] < 8):
+            raise AssertionError(f"Carrot contention left the owned region: {event}")
+
+
+def test_sufficient_carrot_planting_uses_direct_live_cost_path() -> None:
+    simulator = CarrotSequenceSimulator()
+    simulator.inventory[Items.Hay] = 1
+    simulator.install()
+
+    if not transaction.plant_primary_for_transaction(3, 3, Entities.Carrot):
+        raise AssertionError("sufficient Carrot inventory did not plant directly")
+    if simulator.carrot_cost_reads != 1:
+        raise AssertionError("sufficient Carrot path reread its live cost")
+    if simulator.carrot_plant_attempts != 1:
+        raise AssertionError("sufficient Carrot path retried an uncontended plant")
+    if simulator.supply_visits != 0 or simulator.supply_harvests != 0:
+        raise AssertionError("sufficient Carrot path visited its supply tile")
 
 
 def main() -> None:
@@ -818,6 +866,8 @@ def main() -> None:
     test_invalid_request_can_reroll_own_primary()
     test_carrot_worker_replenishes_hay_after_unfavorable_companions()
     test_unsupported_carrot_input_reports_replenishment_phase()
+    test_carrot_plant_race_replenishes_owned_hay_supply()
+    test_sufficient_carrot_planting_uses_direct_live_cost_path()
     print(
         "Passed bounded polyculture companion, ground, failure, ownership, reroll, and sustainability tests"
     )
