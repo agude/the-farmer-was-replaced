@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import top_hat  # noqa: E402
+import goals as top_hat  # noqa: E402
 import farming  # noqa: E402
 
 

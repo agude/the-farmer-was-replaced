@@ -78,6 +78,8 @@ def test_persistent_child_replaces_completed_maze() -> None:
 
 def test_scheduler_has_no_shared_correctness_state() -> None:
     source = (SAVE_DIRECTORY / "goals.py").read_text()
+    source = source.split("# Reusable maze goals", 1)[1]
+    source = source.split("# Top Hat goal", 1)[0]
     if "global " in source:
         raise AssertionError("maze scheduler uses module-global correctness state")
     if "dispatch_indexed_jobs" in source:

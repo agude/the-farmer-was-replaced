@@ -15,7 +15,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import top_hat  # noqa: E402,F401
+import goals  # noqa: E402,F401
 
 
 def test_wrapper_only_delegates_to_controller() -> None:
@@ -30,7 +30,7 @@ def test_wrapper_only_delegates_to_controller() -> None:
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             calls.append(node.value)
 
-    if imports != [("top_hat", ["farm_top_hat"])]:
+    if imports != [("goals", ["farm_top_hat"])]:
         raise AssertionError(f"Top Hat wrapper imports changed: {imports}")
 
     if len(calls) != 1:
@@ -45,7 +45,7 @@ def test_wrapper_only_delegates_to_controller() -> None:
 
 
 def test_controller_has_no_runner_imports() -> None:
-    source = (SAVE_DIRECTORY / "top_hat.py").read_text()
+    source = (SAVE_DIRECTORY / "goals.py").read_text()
     tree = ast.parse(source)
 
     for node in tree.body:
