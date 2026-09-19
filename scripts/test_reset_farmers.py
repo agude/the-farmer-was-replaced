@@ -14,7 +14,7 @@ from pathlib import Path
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
-import reset_farmers as farmers  # noqa: E402
+import reset_progression as farmers  # noqa: E402
 import field  # noqa: E402
 
 
@@ -619,9 +619,6 @@ def test_bone_producer_resumes_after_dinosaur_failure() -> None:
 
 def test_controller_uses_reset_farmer_hook() -> None:
     source = (SAVE_DIRECTORY / "reset_progression.py").read_text()
-    if "from reset_farmers import produce_item" not in source:
-        raise AssertionError("reset controller is not connected to reset-safe farmers")
-    source = (SAVE_DIRECTORY / "reset_farmers.py").read_text()
     for required_name in (
         "farm_gold",
         "farm_bones",
@@ -629,7 +626,7 @@ def test_controller_uses_reset_farmer_hook() -> None:
         "run_dinosaur_once",
     ):
         if required_name not in source:
-            raise AssertionError(f"reset farmers lost bounded stage {required_name}")
+            raise AssertionError(f"reset progression lost bounded stage {required_name}")
 
 
 def main() -> None:
