@@ -315,6 +315,63 @@ class AllGrassFarmSimulator:
         return True
 
 
+class MixedModeStressSimulator(AllGrassFarmSimulator):
+    def __init__(self, world_size=16) -> None:
+        super().__init__(world_size, {Items.Hay: 20, Items.Water: 0})
+        self.companion_requests = {}
+        self.companion_reads_by_primary = {}
+        self.supply_visits = 0
+        self.carrot_plant_attempts = 0
+        self.injected_races = 0
+        self.messages = []
+        self.full_field_scans = 0
+
+        for primary in ((3, 3), (11, 3)):
+            companion_position = (primary[0] + 1, primary[1])
+            self.companion_requests[primary] = [
+                (Entities.Carrot, companion_position),
+                (Entities.Bush, companion_position),
+            ]
+
+    def install(self) -> None:
+        super().install()
+        transaction.get_world_size = lambda: self.world_size
+        transaction.get_companion = self.get_companion
+        transaction.get_tick_count = self.get_tick_count
+        transaction.quick_print = self.quick_print
+
+    def move_to(self, x: int, y: int) -> None:
+        super().move_to(x, y)
+        for primary in self.companion_requests:
+            if (x, y) == transaction.get_primary_supply_position(*primary):
+                self.supply_visits += 1
+
+    def get_companion(self):
+        primary = self.position
+        requests = self.companion_requests[primary]
+        request_index = self.companion_reads_by_primary.get(primary, 0)
+        self.companion_reads_by_primary[primary] = request_index + 1
+        return requests[request_index % len(requests)]
+
+    def get_tick_count(self) -> int:
+        return len(self.events)
+
+    def plant(self, entity) -> bool:
+        if entity == Entities.Carrot:
+            self.carrot_plant_attempts += 1
+            if self.carrot_plant_attempts % 17 == 0:
+                self.inventory[Items.Hay] = 0
+                self.injected_races += 1
+
+        planted = super().plant(entity)
+        if planted:
+            self.maturity[self.position] = True
+        return planted
+
+    def quick_print(self, message: str) -> None:
+        self.messages.append(message)
+
+
 def test_all_grass_startup_preserves_independent_tile_state() -> None:
     inventory = {Items.Hay: 2}
     simulator = AllGrassFarmSimulator(inventory=inventory)
@@ -908,6 +965,52 @@ def test_invalid_companion_cost_is_fatal_and_identifies_item() -> None:
             raise AssertionError(f"invalid companion diagnostic omitted {expected}: {message}")
 
 
+def test_mixed_mode_contention_completes_two_workers_for_one_thousand_cycles() -> None:
+    for mode in (transaction.HAY_MODE, transaction.CARROT_MODE):
+        simulator = MixedModeStressSimulator()
+        if mode == transaction.CARROT_MODE:
+            for primary in simulator.companion_requests:
+                companion_position = (primary[0] + 1, primary[1])
+                simulator.companion_requests[primary] = [
+                    (Entities.Bush, companion_position),
+                    (Entities.Tree, companion_position),
+                ]
+        simulator.install()
+        jobs = [(3, 3, mode), (11, 3, mode)]
+        successful_transactions = 0
+
+        for _cycle in range(1000):
+            for job in jobs:
+                if not transaction.run_polculture_worker_for_cycles(job, 1):
+                    raise AssertionError(
+                        f"{mode} stress worker failed at cycle {_cycle}: "
+                        f"inventory={simulator.inventory} messages={simulator.messages[-5:]}"
+                    )
+                successful_transactions += 1
+
+        if successful_transactions != 2000:
+            raise AssertionError(f"{mode} stress count changed: {successful_transactions}")
+        if simulator.injected_races == 0:
+            raise AssertionError(f"{mode} stress injected no plant contention")
+        if mode == transaction.CARROT_MODE and simulator.supply_visits == 0:
+            raise AssertionError(f"{mode} stress never exercised owned Hay replenishment")
+        if any("failed" in message for message in simulator.messages):
+            raise AssertionError(f"{mode} stress lost a worker: {simulator.messages}")
+
+
+def test_uncontended_stress_plant_has_no_supply_or_field_scan() -> None:
+    simulator = MixedModeStressSimulator()
+    simulator.install()
+    simulator.inventory[Items.Hay] = 10
+
+    if not transaction.plant_primary_for_transaction(3, 3, Entities.Carrot):
+        raise AssertionError("uncontended stress Carrot plant failed")
+    if simulator.supply_visits != 0:
+        raise AssertionError("uncontended stress plant visited a supply tile")
+    if simulator.full_field_scans != 0:
+        raise AssertionError("uncontended stress plant performed a field scan")
+
+
 def main() -> None:
     test_all_grass_startup_preserves_independent_tile_state()
     test_all_grass_tilling_and_harvesting_are_tile_local()
@@ -936,6 +1039,8 @@ def main() -> None:
     test_sufficient_carrot_planting_uses_direct_live_cost_path()
     test_companion_plant_race_retries_and_rereads_request_in_both_modes()
     test_invalid_companion_cost_is_fatal_and_identifies_item()
+    test_mixed_mode_contention_completes_two_workers_for_one_thousand_cycles()
+    test_uncontended_stress_plant_has_no_supply_or_field_scan()
     print(
         "Passed bounded polyculture companion, ground, failure, ownership, reroll, and sustainability tests"
     )

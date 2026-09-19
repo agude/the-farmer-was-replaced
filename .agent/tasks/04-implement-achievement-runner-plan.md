@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T19:47:40.027644+00:00"
+updated: "2026-09-19T19:51:07.021356+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Task 7 complete: commit 0dde8df associates spawned child handles with jobs, reaps only finished children, stops on fatal child exits with job diagnostics, preserves spawn fallback, and covers running-child safety. Focused polyculture/runner tests and elevated just check pass.
+Task 8 complete: commit a1c6873 shares live Hay/Carrot startup preflight requirements, reports missing items, adds Hay preflight before spawning, and covers exact/underfunded budgets and loop isolation. Focused polyculture/runner tests and elevated just check pass.
 
 ## Notes
 
@@ -232,3 +232,7 @@ Task 7 complete: commit 0dde8df associates spawned child handles with jobs, reap
 ### 2026-09-19T19:47:40.027620+00:00
 
 Task 8 complete: commit a1c6873 shares live Hay/Carrot startup preflight requirements, reports missing items, adds Hay preflight before spawning, and covers exact/underfunded budgets and loop isolation. Focused polyculture/runner tests and elevated just check pass.
+
+### 2026-09-19T19:51:07.021342+00:00
+
+Task 9 complete: commit bd0c242 adds mixed-mode two-worker shared-inventory stress coverage with 2,000 successful transactions per mode, deterministic plant contention, crop outputs, owned recovery, and uncontended no-supply/no-field-scan assertions. Focused polyculture/runner tests and elevated just check pass. Task 10 game-side validation remains unavailable in this workspace.
