@@ -452,8 +452,14 @@ def replace_companion_entity(
                 current_entity,
                 item,
             )
-        if num_items(item) < amount:
+        available_amount = num_items(item)
+        if available_amount >= amount:
+            continue
+        if item != Items.Hay:
             return COMPANION_SETUP_RETRY
+        if not replenish_hay(primary_x, primary_y, amount - available_amount):
+            return COMPANION_SETUP_RETRY
+        move_to(companion_x, companion_y)
 
     if current_entity != None:
         # An unguarded harvest intentionally removes an unready old companion.
