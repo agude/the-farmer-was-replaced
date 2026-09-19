@@ -15,7 +15,7 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import top_hat  # noqa: E402
-import resource_costs  # noqa: E402
+import farming  # noqa: E402
 
 
 class Items:
@@ -75,7 +75,7 @@ def reset_inventory() -> None:
     messages.clear()
     unlock_calls.clear()
     top_hat.num_items = lambda item: inventory[item]
-    resource_costs.num_items = lambda item: inventory[item]
+    farming.num_items = lambda item: inventory[item]
     top_hat.quick_print = lambda message: messages.append(message)
     top_hat.num_unlocked = lambda unlock: 0
     top_hat.unlock = lambda unlock: unlock_calls.append(unlock) or True
@@ -754,17 +754,17 @@ class PlannerSimulation:
         self.unlocked = False
 
     def install(self) -> None:
-        resource_costs.Items = Items
-        resource_costs.Unlocks = Unlocks
+        farming.Items = Items
+        farming.Unlocks = Unlocks
         top_hat.num_items = self.num_items
-        resource_costs.num_items = self.num_items
-        resource_costs.get_cost = self.get_cost
-        resource_costs.quick_print = self.record_message
+        farming.num_items = self.num_items
+        farming.get_cost = self.get_cost
+        farming.quick_print = self.record_message
         top_hat.quick_print = self.record_message
         top_hat.get_world_size = lambda: 2
         top_hat.get_maze_substance_cost = lambda: 8
-        top_hat.get_top_hat_cost = resource_costs.get_top_hat_cost
-        top_hat.get_planting_budget = resource_costs.get_planting_budget
+        top_hat.get_top_hat_cost = farming.get_top_hat_cost
+        top_hat.get_planting_budget = farming.get_planting_budget
         top_hat.can_run_cactus = REAL_CAN_RUN_CACTUS
         top_hat.can_run_sunflowers = REAL_CAN_RUN_SUNFLOWERS
         top_hat.get_entity_cycle_budget = REAL_GET_ENTITY_CYCLE_BUDGET

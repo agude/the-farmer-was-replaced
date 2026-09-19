@@ -54,17 +54,17 @@ def test_maze_layout_contract() -> None:
         raise AssertionError("maze layout must expose 32 regions")
 
 
-def test_farm_config_has_no_achievement_settings() -> None:
-    farm_config_source = (SAVE_DIRECTORY / "farm_config.py").read_text()
-    if "ACHIEVEMENT_" in farm_config_source:
-        raise AssertionError("achievement settings leaked into farm_config.py")
+def test_farming_config_has_no_achievement_settings() -> None:
+    farming_source = (SAVE_DIRECTORY / "farming.py").read_text()
+    if "ACHIEVEMENT_" in farming_source:
+        raise AssertionError("achievement settings leaked into farming.py")
 
 
 def main() -> None:
     test_targets_match_plan()
     test_debug_and_benchmark_modes_default_to_disabled()
     test_maze_layout_contract()
-    test_farm_config_has_no_achievement_settings()
+    test_farming_config_has_no_achievement_settings()
     print("Passed achievement target, mode, maze layout, and config isolation tests")
 
 

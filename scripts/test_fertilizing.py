@@ -15,7 +15,6 @@ SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import farming  # noqa: E402
-import fertilizing  # noqa: E402
 
 
 class Items:
@@ -75,9 +74,9 @@ def reset_state(fertilizer: int = 5, weird_substance: int = 0) -> None:
     inventory[Items.Weird_Substance] = weird_substance
     events.clear()
 
-    fertilizing.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
-    fertilizing.WEIRD_SUBSTANCE_TARGET = 1000
-    fertilizing.FERTILIZER_RESERVE = 0
+    farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+    farming.WEIRD_SUBSTANCE_TARGET = 1000
+    farming.FERTILIZER_RESERVE = 0
 
 
 def fertilizer_uses() -> int:
@@ -91,26 +90,26 @@ def assert_no_fertilizer(name: str) -> None:
 
 def test_policy_thresholds() -> None:
     reset_state()
-    fertilizing.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = False
+    farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = False
 
-    if fertilizing.fertilize_before_harvest(1000, 0, False):
+    if farming.fertilize_before_harvest(1000, 0, False):
         raise AssertionError("disabled production unexpectedly fertilized")
     assert_no_fertilizer("disabled production")
 
     reset_state(weird_substance=1000)
-    if fertilizing.fertilize_before_harvest(1000, 0, True):
+    if farming.fertilize_before_harvest(1000, 0, True):
         raise AssertionError("target inventory unexpectedly fertilized")
     assert_no_fertilizer("target inventory")
 
     reset_state(fertilizer=2)
-    fertilizing.FERTILIZER_RESERVE = 2
-    if fertilizing.fertilize_before_harvest(1000, 2, True):
+    farming.FERTILIZER_RESERVE = 2
+    if farming.fertilize_before_harvest(1000, 2, True):
         raise AssertionError("reserve inventory unexpectedly fertilized")
     assert_no_fertilizer("reserve inventory")
 
     reset_state(fertilizer=1)
-    fertilizing.FERTILIZER_RESERVE = 2
-    if fertilizing.fertilize_before_harvest(1000, 2, True):
+    farming.FERTILIZER_RESERVE = 2
+    if farming.fertilize_before_harvest(1000, 2, True):
         raise AssertionError("below-reserve inventory unexpectedly fertilized")
     assert_no_fertilizer("below-reserve inventory")
 
@@ -118,7 +117,7 @@ def test_policy_thresholds() -> None:
 def test_policy_uses_one_fertilizer_below_target() -> None:
     reset_state(fertilizer=3)
 
-    if not fertilizing.fertilize_before_harvest(1000, 0, True):
+    if not farming.fertilize_before_harvest(1000, 0, True):
         raise AssertionError("fertilizer was not used below target")
 
     if fertilizer_uses() != 1:
@@ -226,9 +225,9 @@ def test_cactus_harvest_scope_and_limit() -> None:
 
 
 def install_policy_stubs() -> None:
-    fertilizing.Items = Items
-    fertilizing.num_items = num_items
-    fertilizing.use_item = use_item
+    farming.Items = Items
+    farming.num_items = num_items
+    farming.use_item = use_item
 
 
 def main() -> None:

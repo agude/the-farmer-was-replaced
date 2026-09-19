@@ -1,13 +1,10 @@
 from farming import farm_cactus_cycle
 from farming import farm_carrot_cycle
-from farm_config import (
-    CACTUS_REVERSE_SORT,
-    POWER_TARGET,
-)
+from farming import CACTUS_REVERSE_SORT, POWER_TARGET
 from farming import farm_hay_cycle
 from farming import farm_mazes, get_maze_substance_cost
 from farming import farm_pumpkin_cycle
-from resource_costs import (
+from farming import (
     can_afford_cost,
     get_planting_budget,
     get_required_inventory,

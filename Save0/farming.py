@@ -1,35 +1,18 @@
 import field
-from fertilizing import fertilize_before_harvest
-from farm_config import (
+from field import (
     ENABLE_CACTUS_PATCH,
     ENABLE_PUMPKIN_PATCH,
     ENABLE_SUNFLOWER_PATCH,
-    BONE_TARGET,
-    DINOSAUR_CACTUS_RESERVE,
-    ENABLE_DINOSAUR_FARM,
-    GOLD_TARGET,
-    POWER_TARGET,
-    CACTUS_REVERSE_SORT,
     CACTUS_SIZE,
     CACTUS_START_X,
     CACTUS_START_Y,
-    CACTUS_WATER_THRESHOLD,
-    FERTILIZE_CACTUS_HARVEST,
-    FERTILIZE_PUMPKIN_HARVEST,
-    FERTILIZE_REGULAR_HARVESTS,
     PUMPKIN_SIZE,
     PUMPKIN_START_X,
     PUMPKIN_START_Y,
-    PUMPKIN_WATER_THRESHOLD,
-    REGULAR_WATER_THRESHOLD,
-    WEIRD_SUBSTANCE_RESERVE,
     SUNFLOWER_HEIGHT,
     SUNFLOWER_START_X,
     SUNFLOWER_START_Y,
-    SUNFLOWER_WATER_THRESHOLD,
     SUNFLOWER_WIDTH,
-)
-from field import (
     dispatch_indexed_jobs,
     ensure_ground_for_entity,
     ensure_soil,
@@ -42,6 +25,76 @@ from field import (
     water_if_dry,
 )
 
+# Farming policy and target settings.
+# Farming policy and target settings.
+BONE_TARGET = 2000000
+DINOSAUR_CACTUS_RESERVE = 0
+ENABLE_DINOSAUR_FARM = True
+
+
+CACTUS_REVERSE_SORT = False
+CACTUS_WATER_THRESHOLD = 0.2
+FERTILIZE_CACTUS_HARVEST = True
+FERTILIZE_PUMPKIN_HARVEST = True
+FERTILIZE_REGULAR_HARVESTS = False
+FERTILIZER_RESERVE = 0
+ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+WEIRD_SUBSTANCE_TARGET = 100000
+
+
+GOLD_TARGET = 10000000
+POWER_TARGET = 100000000000
+PUMPKIN_WATER_THRESHOLD = 1
+REGULAR_WATER_THRESHOLD = 0.3
+SUNFLOWER_WATER_THRESHOLD = 1
+WEIRD_SUBSTANCE_RESERVE = 0
+
+
+MIXED_FARM = "MIXED_FARM"
+
+
+# Fertilizer policy
+
+
+def should_produce_weird_substance(
+    weird_substance_target=None,
+    fertilizer_reserve=None,
+    production_enabled=None,
+) -> bool:
+    if production_enabled == None:
+        production_enabled = ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+
+    if not production_enabled:
+        return False
+
+    if weird_substance_target == None:
+        weird_substance_target = WEIRD_SUBSTANCE_TARGET
+
+    if fertilizer_reserve == None:
+        fertilizer_reserve = FERTILIZER_RESERVE
+
+    if num_items(Items.Weird_Substance) >= weird_substance_target:
+        return False
+
+    return num_items(Items.Fertilizer) > fertilizer_reserve
+
+
+def fertilize_before_harvest(
+    weird_substance_target=None,
+    fertilizer_reserve=None,
+    production_enabled=None,
+) -> bool:
+    if not should_produce_weird_substance(
+        weird_substance_target,
+        fertilizer_reserve,
+        production_enabled,
+    ):
+        return False
+
+    return use_item(Items.Fertilizer)
+
+
+# Regular and specialized farming
 
 # Regular field farming
 
@@ -1475,3 +1528,159 @@ def run_mixed_farm() -> None:
 
     while True:
         farm_mixed_cycle()
+
+
+# Live resource-cost helpers
+
+
+def get_valid_cost(target, allow_empty=False):
+    # Return a live cost map, or report why it is unusable.
+    cost = get_cost(target)
+
+    if cost == None:
+        quick_print("Missing resource cost")
+        return None
+
+    if len(cost) == 0:
+        if allow_empty:
+            return cost
+
+        quick_print("Missing resource cost")
+        return None
+
+    for item in cost:
+        amount = cost[item]
+
+        if amount == None or amount <= 0:
+            quick_print("Malformed resource cost")
+            return None
+
+    return cost
+
+
+def get_top_hat_cost():
+    # Read the current Top Hat requirement from the installed game.
+    return get_valid_cost(Unlocks.Top_Hat)
+
+
+def get_planting_budget(entity, width: int, height: int):
+    # Scale a live per-tile planting cost by explicit region geometry.
+    cost = get_valid_cost(entity, True)
+
+    if cost == None or width <= 0 or height <= 0:
+        if cost != None:
+            quick_print("Invalid planting region")
+        return None
+
+    tile_count = width * height
+    budget = {}
+
+    for item in cost:
+        budget[item] = cost[item] * tile_count
+
+    return budget
+
+
+def get_required_inventory(cost, protected_inventory=None, cycle_budget=None):
+    # Combine a live cost with protected balances and the next cycle budget.
+    if cost == None:
+        quick_print("Missing required inventory cost")
+        return None
+
+    required = {}
+
+    for item in cost:
+        required[item] = cost[item]
+
+    if protected_inventory != None:
+        for item in protected_inventory:
+            if item in required:
+                required[item] = required[item] + protected_inventory[item]
+            else:
+                required[item] = protected_inventory[item]
+
+    if cycle_budget != None:
+        for item in cycle_budget:
+            if item in required:
+                required[item] = required[item] + cycle_budget[item]
+            else:
+                required[item] = cycle_budget[item]
+
+    return required
+
+
+def can_afford_cost(cost, protected_inventory=None, cycle_budget=None) -> bool:
+    # Check live inventory against protected balances and one cycle budget.
+    required = get_required_inventory(cost, protected_inventory, cycle_budget)
+
+    if required == None:
+        return False
+
+    for item in required:
+        if num_items(item) < required[item]:
+            return False
+
+    return True
+
+
+# Generic farming dispatch
+
+
+def farm_weird_substance_cycle() -> bool:
+    # Reuse configured crop harvesting and its existing fertilizer policy.
+    farm_mixed_cycle()
+    return True
+
+
+def farm(target) -> bool:
+    # Run the configured producer continuously until it reports failure.
+    if (
+        target != Items.Hay
+        and target != Items.Wood
+        and target != Items.Carrot
+        and target != Items.Pumpkin
+        and target != Items.Cactus
+        and target != Items.Power
+        and target != Items.Bone
+        and target != Items.Gold
+        and target != Items.Weird_Substance
+        and target != MIXED_FARM
+    ):
+        quick_print("Unsupported farming target")
+        return False
+
+    if target == MIXED_FARM:
+        run_mixed_farm()
+        return True
+
+    if target == Items.Bone:
+        result = farm_dinosaurs()
+        if result != None and not result:
+            quick_print("Farming cycle failed")
+        return result
+
+    if target == Items.Gold:
+        result = farm_mazes()
+        if not result:
+            quick_print("Farming cycle failed")
+        return result
+
+    if target == Items.Weird_Substance:
+        producer = farm_weird_substance_cycle
+    elif target == Items.Hay:
+        producer = farm_hay_cycle
+    elif target == Items.Wood:
+        producer = farm_tree_cycle
+    elif target == Items.Carrot:
+        producer = farm_carrot_cycle
+    elif target == Items.Pumpkin:
+        producer = farm_pumpkin_cycle
+    elif target == Items.Cactus:
+        producer = farm_cactus_patch
+    else:
+        producer = farm_sunflower_cycle
+
+    while True:
+        if not producer():
+            quick_print("Farming cycle failed")
+            return False

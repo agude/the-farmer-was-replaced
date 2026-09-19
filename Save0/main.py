@@ -1,4 +1,4 @@
-from farm_config import (
+from field import (
     ENABLE_CACTUS_PATCH,
     ENABLE_CARROT_FILL,
     ENABLE_GRASS_STRIP,

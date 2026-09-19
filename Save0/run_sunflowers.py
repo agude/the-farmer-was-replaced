@@ -1,4 +1,4 @@
-from farm_config import POWER_TARGET
+from farming import POWER_TARGET
 from farming import farm_sunflower_cycle
 
 

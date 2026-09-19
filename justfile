@@ -141,6 +141,10 @@ sunflower-cycle-test:
 resource-cost-test:
     uv run scripts/test_resource_costs.py
 
+# Run the CPython generic farming dispatcher harness.
+farming-dispatch-test:
+    uv run scripts/test_farming_dispatch.py
+
 # Run the CPython Top Hat planner harness.
 top-hat-test:
     uv run scripts/test_top_hat.py
@@ -189,7 +193,7 @@ achievement-polyculture-workers-test:
 runner-test:
     uv run scripts/test_runners.py
 
-check: lint game-code-checker-test cactus-test farm-layout-test sunflower-test dinosaur-test regular-farming-test fertilizing-test parallel-farming-test traversal-test planting-test hay-test carrot-test tree-test pumpkin-test cactus-cycle-test sunflower-cycle-test resource-cost-test top-hat-test top-hat-entry-test achievement-config-test achievement-metrics-test achievement-healer-test achievement-hay-runner-test achievement-carrot-runner-test achievement-maze-test achievement-maze-mapping-test achievement-maze-reuse-test achievement-maze-workers-test achievement-maze-runner-test reset-simulation-test reset-progression-test reset-end-to-end-test reset-farmers-test reset-entry-test final-regression-test achievement-dinosaur-test achievement-polyculture-test achievement-polyculture-transaction-test achievement-polyculture-workers-test runner-test
+check: lint game-code-checker-test cactus-test farm-layout-test sunflower-test dinosaur-test regular-farming-test fertilizing-test parallel-farming-test traversal-test planting-test hay-test carrot-test tree-test pumpkin-test cactus-cycle-test sunflower-cycle-test resource-cost-test farming-dispatch-test top-hat-test top-hat-entry-test achievement-config-test achievement-metrics-test achievement-healer-test achievement-hay-runner-test achievement-carrot-runner-test achievement-maze-test achievement-maze-mapping-test achievement-maze-reuse-test achievement-maze-workers-test achievement-maze-runner-test reset-simulation-test reset-progression-test reset-end-to-end-test reset-farmers-test reset-entry-test final-regression-test achievement-dinosaur-test achievement-polyculture-test achievement-polyculture-transaction-test achievement-polyculture-workers-test runner-test
 
 hooks-install:
     ln -sf ../../bin/pre-commit.sh .git/hooks/pre-commit
