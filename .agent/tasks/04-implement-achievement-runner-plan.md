@@ -1,7 +1,7 @@
 ---
 status: in_progress
 created: "2026-09-18T19:20:09.521219+00:00"
-updated: "2026-09-19T19:31:18.356904+00:00"
+updated: "2026-09-19T19:35:56.300222+00:00"
 started: "2026-09-18T19:20:16.268118+00:00"
 approach: Work through plan.md in order, completing each task with focused validation and an atomic commit.
 criteria:
@@ -17,7 +17,7 @@ files:
 
 # Implement achievement runner plan
 
-Task 3 complete: commit f0ca2ff makes optional Water failure nonfatal after successful primary or companion planting in both modes. Focused polyculture/runner tests and elevated just check pass.
+Task 4 complete: commit cbf9d51 adds bounded optimistic Carrot planting, live-cost reads, owned Hay replenishment, single unsupported-input diagnostics, and shared-inventory contention coverage. Focused polyculture/runner tests and elevated just check pass.
 
 ## Notes
 
@@ -216,3 +216,7 @@ Task 3 complete: commit f0ca2ff makes optional Water failure nonfatal after succ
 ### 2026-09-19T19:31:18.356890+00:00
 
 Task 4 complete: commit cbf9d51 adds bounded optimistic Carrot planting, live-cost reads, owned Hay replenishment, single unsupported-input diagnostics, and shared-inventory contention coverage. Focused polyculture/runner tests and elevated just check pass.
+
+### 2026-09-19T19:35:56.300209+00:00
+
+Task 5 complete: commit 13a0320 adds bounded companion setup retries, live-cost validation, primary restoration and companion rereads, and both-mode contention/persistent-failure regressions. Focused polyculture/runner tests and elevated just check pass.

@@ -521,8 +521,12 @@ class CarrotSequenceSimulator(TransactionSimulator):
         self.harvest_outputs = []
         self.inject_hay_race = False
         self.hay_race_consumptions = 0
+        self.inject_companion_hay_race = False
+        self.companion_hay_race_consumptions = 0
+        self.companion_plant_attempts = 0
         self.carrot_plant_attempts = 0
         self.carrot_cost_reads = 0
+        self.primary_harvests = 0
 
     def get_cost(self, entity):
         if entity == Entities.Carrot:
@@ -543,6 +547,13 @@ class CarrotSequenceSimulator(TransactionSimulator):
                 self.inject_hay_race = False
                 self.hay_race_consumptions += 1
                 self.events.append(("worker-b-consume", Items.Hay))
+            if self.position != (3, 3):
+                self.companion_plant_attempts += 1
+                if self.inject_companion_hay_race:
+                    self.inventory[Items.Hay] = max(self.inventory.get(Items.Hay, 0) - 1, 0)
+                    self.inject_companion_hay_race = False
+                    self.companion_hay_race_consumptions += 1
+                    self.events.append(("worker-b-consume-companion", Items.Hay))
 
         costs = {
             Entities.Grass: {},
@@ -579,6 +590,8 @@ class CarrotSequenceSimulator(TransactionSimulator):
         if entity is None:
             return False
 
+        if self.position == (3, 3):
+            self.primary_harvests += 1
         self.entities.pop(self.position, None)
         output_items = {
             Entities.Grass: Items.Hay,
@@ -598,6 +611,13 @@ class UnsupportedInputSimulator(TransactionSimulator):
     def get_cost(self, entity):
         if entity == Entities.Carrot:
             return {Items.Wood: 1}
+        return {}
+
+
+class InvalidCompanionCostSimulator(TransactionSimulator):
+    def get_cost(self, entity):
+        if entity == Entities.Carrot:
+            return {Items.Hay: -1}
         return {}
 
 
@@ -721,6 +741,8 @@ def test_companion_failure_reports_transaction_state() -> None:
         raise AssertionError("failed companion plant reported success")
     if len(simulator.messages) != 1:
         raise AssertionError(f"companion failure was not reported once: {simulator.messages}")
+    if simulator.companion_reads != transaction.MAX_TRANSACTION_ATTEMPTS:
+        raise AssertionError("persistent companion failure was not bounded")
 
     message = simulator.messages[0]
     for expected in (
@@ -842,6 +864,50 @@ def test_sufficient_carrot_planting_uses_direct_live_cost_path() -> None:
         raise AssertionError("sufficient Carrot path visited its supply tile")
 
 
+def test_companion_plant_race_retries_and_rereads_request_in_both_modes() -> None:
+    for mode in (transaction.HAY_MODE, transaction.CARROT_MODE):
+        simulator = CarrotSequenceSimulator()
+        simulator.companions = [
+            (Entities.Carrot, (4, 3)),
+            (Entities.Bush, (5, 3)),
+        ]
+        if mode == transaction.HAY_MODE:
+            simulator.inventory[Items.Hay] = 1
+        else:
+            simulator.inventory[Items.Hay] = 2
+        simulator.inject_companion_hay_race = True
+        simulator.install()
+
+        if not transaction.perform_polculture_transaction(3, 3, mode):
+            raise AssertionError(f"companion race failed {mode} transaction")
+        if simulator.companion_hay_race_consumptions != 1:
+            raise AssertionError("companion test did not inject one shared Hay consumption")
+        if simulator.companion_plant_attempts != 1:
+            raise AssertionError("companion race did not make one failed Carrot plant call")
+        if simulator.companion_reads < 2:
+            raise AssertionError(
+                f"companion retry reused a stale request: reads={simulator.companion_reads}"
+            )
+        if ("plant", (5, 3), Entities.Bush) not in simulator.events:
+            raise AssertionError("companion retry did not use the reread request")
+        if simulator.primary_harvests != 1:
+            raise AssertionError("companion retry harvested the primary more than once")
+
+
+def test_invalid_companion_cost_is_fatal_and_identifies_item() -> None:
+    simulator = InvalidCompanionCostSimulator(Entities.Carrot)
+    simulator.install()
+
+    if transaction.perform_polculture_transaction(3, 3, transaction.HAY_MODE):
+        raise AssertionError("invalid companion cost reported success")
+    if len(simulator.messages) != 1:
+        raise AssertionError(f"invalid companion cost was not reported once: {simulator.messages}")
+    message = simulator.messages[0]
+    for expected in ("companion=(4,3)", "expected=Carrot", "item=Hay", "phase=companion-setup"):
+        if expected not in message:
+            raise AssertionError(f"invalid companion diagnostic omitted {expected}: {message}")
+
+
 def main() -> None:
     test_all_grass_startup_preserves_independent_tile_state()
     test_all_grass_tilling_and_harvesting_are_tile_local()
@@ -868,6 +934,8 @@ def main() -> None:
     test_unsupported_carrot_input_reports_replenishment_phase()
     test_carrot_plant_race_replenishes_owned_hay_supply()
     test_sufficient_carrot_planting_uses_direct_live_cost_path()
+    test_companion_plant_race_retries_and_rereads_request_in_both_modes()
+    test_invalid_companion_cost_is_fatal_and_identifies_item()
     print(
         "Passed bounded polyculture companion, ground, failure, ownership, reroll, and sustainability tests"
     )

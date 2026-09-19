@@ -19,6 +19,10 @@ MAX_STAGNANT_PRIMARY_CHECKS = 1000
 PRIMARY_SETUP_SUCCESS = 1
 PRIMARY_SETUP_FAILURE = 0
 PRIMARY_INPUT_FAILURE = -1
+COMPANION_SETUP_SUCCESS = 1
+COMPANION_SETUP_RETRY = 0
+COMPANION_SETUP_FATAL = -1
+COMPANION_SETUP_REPORTED_FATAL = -2
 
 
 def is_supported_mode(mode) -> bool:
@@ -186,6 +190,35 @@ def report_input_replenishment_failure(primary_x: int, primary_y: int, item) -> 
         + " phase=input-replenishment"
     )
     return PRIMARY_INPUT_FAILURE
+
+
+def report_companion_cost_failure(
+    primary_x: int,
+    primary_y: int,
+    companion_x: int,
+    companion_y: int,
+    expected_entity,
+    observed_entity,
+    item,
+) -> int:
+    quick_print(
+        "Polyculture companion setup failed: primary=("
+        + str(primary_x)
+        + ","
+        + str(primary_y)
+        + ") companion=("
+        + str(companion_x)
+        + ","
+        + str(companion_y)
+        + ") expected="
+        + str(expected_entity)
+        + " observed="
+        + str(observed_entity)
+        + " item="
+        + str(item)
+        + " phase=companion-setup"
+    )
+    return COMPANION_SETUP_REPORTED_FATAL
 
 
 def plant_hay_supply(primary_x: int, primary_y: int) -> bool:
@@ -372,26 +405,60 @@ def wait_for_companion_harvest(entity) -> bool:
     return False
 
 
-def replace_companion_entity(entity) -> bool:
+def replace_companion_entity(
+    primary_x: int,
+    primary_y: int,
+    companion_x: int,
+    companion_y: int,
+    entity,
+) -> int:
     current_entity = get_entity_type()
 
     if current_entity == entity:
-        return True
+        return COMPANION_SETUP_SUCCESS
+
+    cost = get_cost(entity)
+    if cost == None:
+        return report_companion_cost_failure(
+            primary_x,
+            primary_y,
+            companion_x,
+            companion_y,
+            entity,
+            current_entity,
+            None,
+        )
+
+    for item in cost:
+        amount = cost[item]
+        if amount == None or amount < 0 or num_items(item) < amount:
+            return report_companion_cost_failure(
+                primary_x,
+                primary_y,
+                companion_x,
+                companion_y,
+                entity,
+                current_entity,
+                item,
+            )
 
     if current_entity != None:
         # An unguarded harvest intentionally removes an unready old companion.
         harvest()
 
         if get_entity_type() != None:
-            return False
+            return COMPANION_SETUP_FATAL
 
     if not ensure_ground_for_entity(entity):
-        return False
+        return COMPANION_SETUP_FATAL
 
     if not plant(entity):
-        return False
+        if get_entity_type() == None:
+            return COMPANION_SETUP_RETRY
+        return COMPANION_SETUP_FATAL
 
-    return water_after_planting()
+    water_after_planting()
+    return COMPANION_SETUP_SUCCESS
 
 
 def report_transaction_failure(
@@ -488,7 +555,20 @@ def perform_polculture_transaction(primary_x: int, primary_y: int, mode) -> bool
         companion_entity, companion_x, companion_y = companion
         move_to(companion_x, companion_y)
 
-        if not replace_companion_entity(companion_entity):
+        companion_setup_result = replace_companion_entity(
+            primary_x,
+            primary_y,
+            companion_x,
+            companion_y,
+            companion_entity,
+        )
+        if companion_setup_result != COMPANION_SETUP_SUCCESS:
+            if companion_setup_result == COMPANION_SETUP_REPORTED_FATAL:
+                return False
+            if companion_setup_result == COMPANION_SETUP_RETRY:
+                if _attempt < MAX_TRANSACTION_ATTEMPTS - 1:
+                    move_to(primary_x, primary_y)
+                    continue
             return report_transaction_failure(
                 primary_x,
                 primary_y,
