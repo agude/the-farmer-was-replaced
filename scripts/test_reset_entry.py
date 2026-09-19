@@ -64,7 +64,7 @@ def test_submitted_window_is_guarded_and_has_one_success_condition() -> None:
 
 
 def test_launcher_selects_fastest_reset_and_submitted_window() -> None:
-    source = (SAVE_DIRECTORY / "run_leaderboard_reset.py").read_text()
+    source = (SAVE_DIRECTORY / "run_reset.py").read_text()
     tree = ast.parse(source)
     calls = [
         node
@@ -74,21 +74,21 @@ def test_launcher_selects_fastest_reset_and_submitted_window() -> None:
         and node.func.id == "leaderboard_run"
     ]
     if len(calls) != 1:
-        raise AssertionError("Fastest Reset launcher must make one leaderboard_run call")
+        raise AssertionError("Reset runner must make one leaderboard_run call")
     call = calls[0]
     if len(call.args) != 3:
-        raise AssertionError("Fastest Reset launcher changed leaderboard_run arguments")
+        raise AssertionError("Reset runner changed leaderboard_run arguments")
     if not (
         isinstance(call.args[0], ast.Attribute)
         and isinstance(call.args[0].value, ast.Name)
         and call.args[0].value.id == "Leaderboards"
         and call.args[0].attr == "Fastest_Reset"
     ):
-        raise AssertionError("Fastest Reset launcher selected the wrong board")
-    if not isinstance(call.args[1], ast.Name) or call.args[1].id != "LEADERBOARD_FILE":
-        raise AssertionError("Fastest Reset launcher changed the submitted window")
-    if not isinstance(call.args[2], ast.Name) or call.args[2].id != "LEADERBOARD_SPEEDUP":
-        raise AssertionError("Fastest Reset launcher lost configurable speedup")
+        raise AssertionError("Reset runner selected the wrong board")
+    if not isinstance(call.args[1], ast.Name) or call.args[1].id != "RESET_FILE":
+        raise AssertionError("Reset runner changed the submitted window")
+    if not isinstance(call.args[2], ast.Name) or call.args[2].id != "SPEEDUP":
+        raise AssertionError("Reset runner lost configurable speedup")
 
 
 def main() -> None:

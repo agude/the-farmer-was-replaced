@@ -201,14 +201,14 @@ def test_resource_preflight_does_not_modify_the_field() -> None:
 
 
 def test_runner_is_a_thin_finite_entry_point() -> None:
-    runner = (SAVE_DIRECTORY / "run_achievement_healer.py").read_text()
+    runner = (SAVE_DIRECTORY / "run_goal.py").read_text()
     tree = ast.parse(runner)
     imports = [
         (node.module, [alias.name for alias in node.names])
         for node in tree.body
         if isinstance(node, ast.ImportFrom)
     ]
-    if imports != [("goals", ["run_healer"])]:
+    if imports != [("goals", ["CARROT_MASTER"]), ("goals", ["run_goal"])]:
         raise AssertionError(f"Healer runner imports changed: {imports}")
     if any(isinstance(node, (ast.For, ast.AsyncFor, ast.While)) for node in ast.walk(tree)):
         raise AssertionError("Healer runner must be finite")

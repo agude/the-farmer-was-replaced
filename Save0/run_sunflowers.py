@@ -1,8 +1,0 @@
-from farming import POWER_TARGET
-from farming import farm_sunflower_cycle
-
-
-while num_items(Items.Power) < POWER_TARGET:
-    if not farm_sunflower_cycle():
-        quick_print("Sunflower cycle failed")
-        break

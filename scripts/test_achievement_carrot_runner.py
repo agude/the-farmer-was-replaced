@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
-RUNNER = SAVE_DIRECTORY / "run_achievement_carrots.py"
+RUNNER = SAVE_DIRECTORY / "run_goal.py"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import goals as polyculture  # noqa: E402
@@ -118,63 +118,33 @@ def test_hay_startup_uses_shared_live_cost_aggregation() -> None:
         raise AssertionError(f"Hay startup shortage omitted its item: {messages}")
 
 
-def get_runner_loop(tree: ast.Module) -> ast.While:
-    loops = [node for node in tree.body if isinstance(node, ast.While)]
-    if len(loops) != 1:
-        raise AssertionError("Carrot runner must have exactly one top-level loop")
-
-    loop = loops[0]
-    if not isinstance(loop.test, ast.Constant) or loop.test.value is not True:
-        raise AssertionError("Carrot runner must remain continuous")
-    return loop
-
-
-def test_runner_delegates_carrot_mode_and_preflights() -> None:
+def test_goal_runner_selects_carrot_master() -> None:
     tree = ast.parse(RUNNER.read_text())
-    loop = get_runner_loop(tree)
     imports = {
         (node.module, alias.name)
         for node in tree.body
         if isinstance(node, ast.ImportFrom)
         for alias in node.names
     }
-    expected_imports = {
-        ("goals", "get_item_delta"),
-        ("goals", "start_item_measurement"),
-        ("goals", "CARROT_MODE"),
-        ("goals", "can_fund_carrot_startup"),
-        ("goals", "run_polculture_workers"),
-    }
+    expected_imports = {("goals", "CARROT_MASTER"), ("goals", "run_goal")}
     if imports != expected_imports:
         raise AssertionError(f"Carrot runner imports changed: {imports}")
 
-    preflight_calls = [
+    goal_calls = [
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
-        and node.func.id == "can_fund_carrot_startup"
+        and node.func.id == "run_goal"
     ]
-    if len(preflight_calls) != 1 or any(node in ast.walk(loop) for node in preflight_calls):
-        raise AssertionError("Carrot startup preflight moved into the worker loop")
-
-    worker_calls = [
-        node
-        for node in ast.walk(loop)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "run_polculture_workers"
-    ]
-    if len(worker_calls) != 1:
-        raise AssertionError("Carrot runner must invoke the worker manager once per loop")
-    if (
-        not isinstance(worker_calls[0].args[1], ast.Name)
-        or worker_calls[0].args[1].id != "CARROT_MODE"
-    ):
-        raise AssertionError("Carrot runner selected the wrong polyculture mode")
-
-    if not any(isinstance(node, ast.Break) for node in ast.walk(loop)):
-        raise AssertionError("Carrot runner has no failure exit")
+    if len(goal_calls) != 1 or not goal_calls[0].args:
+        raise AssertionError("Goal runner must invoke the dispatcher once")
+    if not isinstance(goal_calls[0].args[0], ast.Name):
+        raise AssertionError("Goal runner did not pass its selector")
+    if goal_calls[0].args[0].id != "GOAL":
+        raise AssertionError("Goal runner did not pass GOAL")
+    if "GOAL = CARROT_MASTER" not in RUNNER.read_text():
+        raise AssertionError("Goal runner default changed from Carrot Master")
 
 
 def main() -> None:
@@ -182,7 +152,7 @@ def main() -> None:
     test_transaction_requirement_covers_every_live_cost_item()
     test_startup_requirement_includes_live_carrot_seed_cost()
     test_hay_startup_uses_shared_live_cost_aggregation()
-    test_runner_delegates_carrot_mode_and_preflights()
+    test_goal_runner_selects_carrot_master()
     print("Passed Carrot Master startup budget, mode, preflight, and runner tests")
 
 

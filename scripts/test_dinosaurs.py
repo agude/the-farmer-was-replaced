@@ -393,11 +393,11 @@ def test_repeated_runs_stop_at_target() -> None:
         raise AssertionError(f"dinosaur farming ran an unexpected sequence: {simulator.events}")
 
 
-def test_main_is_isolated() -> None:
-    main_source = (SAVE_DIRECTORY / "main.py").read_text()
+def test_farm_runner_is_isolated() -> None:
+    main_source = (SAVE_DIRECTORY / "run_farm.py").read_text()
 
     if "dinosaur" in main_source.lower():
-        raise AssertionError("main.py imports or references dinosaur mode")
+        raise AssertionError("run_farm.py imports or references dinosaur mode")
 
 
 def main() -> None:
@@ -406,7 +406,7 @@ def main() -> None:
     test_cost_and_reserve()
     test_run_sequence()
     test_repeated_runs_stop_at_target()
-    test_main_is_isolated()
+    test_farm_runner_is_isolated()
     print("Passed dinosaur routes, policy safeguards, hat sequencing, and isolation tests")
 
 

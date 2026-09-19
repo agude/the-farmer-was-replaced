@@ -21,10 +21,10 @@ IMPLEMENTATION_MODULES = (
     "goals",
     "reset_progression",
 )
-SPECIAL_ENTRY_POINTS = {
-    "run_leaderboard_reset.py": "leaderboard_run",
-    "run_simulate_fastest_reset.py": "simulate",
-    "run_simulation_reset.py": "simulate",
+RUNNERS = {
+    "run_farm.py": "farm",
+    "run_goal.py": "run_goal",
+    "run_reset.py": "simulate",
 }
 FORBIDDEN_IMPORT_CALLS = {
     "clear",
@@ -53,8 +53,8 @@ def test_implementation_modules_import_without_farm_actions() -> None:
                     raise AssertionError(f"{module_name} performs {node.func.id} at import time")
 
 
-def test_special_entry_points_are_parseable_and_explicit() -> None:
-    for filename, call_name in SPECIAL_ENTRY_POINTS.items():
+def test_final_runners_are_parseable_and_explicit() -> None:
+    for filename, call_name in RUNNERS.items():
         source = (SAVE_DIRECTORY / filename).read_text()
         tree = ast.parse(source)
         calls = [
@@ -64,16 +64,17 @@ def test_special_entry_points_are_parseable_and_explicit() -> None:
             and isinstance(node.func, ast.Name)
             and node.func.id == call_name
         ]
-        if len(calls) != 1:
-            raise AssertionError(f"{filename} does not have one {call_name} call")
+        expected_call_count = 2 if filename == "run_reset.py" else 1
+        if len(calls) != expected_call_count:
+            raise AssertionError(f"{filename} has an unexpected {call_name} call count")
 
 
-def test_runner_inventory_contains_new_continuous_entries() -> None:
+def test_runner_inventory_contains_only_final_entries() -> None:
     source = (SAVE_DIRECTORY.parent / "scripts" / "test_runners.py").read_text()
     for filename in (
-        "run_achievement_hay.py",
-        "run_achievement_carrots.py",
-        "run_achievement_maze.py",
+        "run_farm.py",
+        "run_goal.py",
+        "run_reset.py",
     ):
         if filename not in source:
             raise AssertionError(f"runner inventory omitted {filename}")
@@ -81,8 +82,8 @@ def test_runner_inventory_contains_new_continuous_entries() -> None:
 
 def main() -> None:
     test_implementation_modules_import_without_farm_actions()
-    test_special_entry_points_are_parseable_and_explicit()
-    test_runner_inventory_contains_new_continuous_entries()
+    test_final_runners_are_parseable_and_explicit()
+    test_runner_inventory_contains_only_final_entries()
     print(
         "Passed final implementation import, special entry-point, and runner inventory regression tests"
     )

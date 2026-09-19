@@ -3,48 +3,19 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Verify standalone runner structure without executing infinite loops."""
+"""Verify the three configurable Run-button entry points."""
 
 from __future__ import annotations
 
 import ast
+import builtins
 from pathlib import Path
+from types import SimpleNamespace
 
 
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
-RUNNERS = {
-    "run_hay.py": ("farming", "farm_hay_cycle"),
-    "run_carrots.py": ("farming", "farm_carrot_cycle"),
-    "run_trees.py": ("farming", "farm_tree_cycle"),
-    "run_cactus.py": ("farming", "farm_cactus_patch"),
-    "run_pumpkins.py": ("farming", "farm_pumpkin_cycle"),
-    "run_sunflowers.py": ("farming", "farm_sunflower_cycle"),
-    "run_achievement_hay.py": (
-        "goals",
-        "run_polculture_workers",
-    ),
-    "run_achievement_carrots.py": (
-        "goals",
-        "run_polculture_workers",
-    ),
-    "run_achievement_maze.py": (
-        "goals",
-        "run_maze_workers",
-    ),
-}
-FINITE_RUNNERS = {}
-IMPORTED_FINITE_RUNNERS = {
-    "run_achievement_healer.py": ("goals", "run_healer"),
-    "run_achievement_dinosaur.py": (
-        "goals",
-        "run_achievement_dinosaur_once",
-    ),
-}
-PARSE_ONLY_RUNNERS = set()
-IMPORT_SAFE_IMPLEMENTATIONS = (
-    "farming.py",
-    "goals.py",
-)
+FINAL_RUNNERS = {"run_farm.py", "run_goal.py", "run_reset.py"}
+IMPORT_SAFE_IMPLEMENTATIONS = ("field.py", "farming.py", "goals.py")
 SIDE_EFFECT_NAMES = {
     "clear",
     "harvest",
@@ -56,156 +27,140 @@ SIDE_EFFECT_NAMES = {
 }
 
 
-def get_runner_loop(tree: ast.Module, filename: str) -> ast.While:
-    loops = [node for node in tree.body if isinstance(node, ast.While)]
+def execute(source, namespace, imported_modules=None):
+    imported_modules = imported_modules or {}
+    builtins_namespace = dict(vars(builtins))
+    original_import = builtins_namespace["__import__"]
 
-    if len(loops) != 1:
-        raise AssertionError(f"{filename} does not have one top-level loop")
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name in imported_modules:
+            return imported_modules[name]
+        return original_import(name, globals, locals, fromlist, level)
 
-    return loops[0]
-
-
-def assert_import(tree: ast.Module, filename: str, module: str, function: str) -> None:
-    imports = []
-
-    for node in tree.body:
-        if isinstance(node, ast.ImportFrom):
-            imports.append((node.module, [alias.name for alias in node.names]))
-
-    if not any(
-        imported_module == module and function in imported_names
-        for imported_module, imported_names in imports
-    ):
-        raise AssertionError(f"{filename} imports the wrong bounded operation: {imports}")
+    builtins_namespace["__import__"] = fake_import
+    execution_namespace = {
+        "__name__": "__main__",
+        "__builtins__": builtins_namespace,
+    }
+    execution_namespace.update(namespace)
+    exec(compile(source, "runner.py", "exec"), execution_namespace)
 
 
-def assert_cycle_failure_breaks(loop: ast.While, filename: str) -> None:
-    calls = [node for node in ast.walk(loop) if isinstance(node, ast.Call)]
-    call_names = []
-
-    for call in calls:
-        if isinstance(call.func, ast.Name):
-            call_names.append(call.func.id)
-
-    if "quick_print" not in call_names or not any(
-        isinstance(node, ast.Break) for node in ast.walk(loop)
-    ):
-        raise AssertionError(f"{filename} has no visible hard-failure exit")
+def test_final_runner_inventory() -> None:
+    runner_files = {path.name for path in SAVE_DIRECTORY.glob("run_*.py")}
+    if runner_files != FINAL_RUNNERS:
+        raise AssertionError(f"unexpected Run-button files: {sorted(runner_files)}")
 
 
-def assert_import_safe_module(filename: str) -> None:
-    source = (SAVE_DIRECTORY / filename).read_text()
-    tree = ast.parse(source)
-
-    for statement in tree.body:
-        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            continue
-
-        for node in ast.walk(statement):
-            if not isinstance(node, ast.Call):
-                continue
-            if isinstance(node.func, ast.Name) and node.func.id in SIDE_EFFECT_NAMES:
-                raise AssertionError(f"{filename} performs {node.func.id} at import time")
-
-
-def assert_finite_runner_structure(filename: str, function: str) -> None:
-    source = (SAVE_DIRECTORY / filename).read_text()
-    tree = ast.parse(source)
-    functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
-
-    if not any(node.name == function for node in functions):
-        raise AssertionError(f"{filename} has no {function} operation")
-
-    if any(isinstance(node, ast.While) for node in ast.walk(tree)):
-        raise AssertionError(f"{filename} contains an unbounded loop")
-
-    calls = [
-        node.func.id
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-    ]
-    if function not in calls:
-        raise AssertionError(f"{filename} does not invoke its finite operation")
-
-
-def test_import_safe_achievement_modules() -> None:
+def test_import_safe_implementations() -> None:
     for filename in IMPORT_SAFE_IMPLEMENTATIONS:
-        assert_import_safe_module(filename)
+        tree = ast.parse((SAVE_DIRECTORY / filename).read_text())
+        for statement in tree.body:
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            for node in ast.walk(statement):
+                if not isinstance(node, ast.Call):
+                    continue
+                if isinstance(node.func, ast.Name) and node.func.id in SIDE_EFFECT_NAMES:
+                    raise AssertionError(f"{filename} performs {node.func.id} at import time")
 
 
-def test_finite_runner_structure() -> None:
-    for filename, function in FINITE_RUNNERS.items():
-        assert_finite_runner_structure(filename, function)
+def test_farm_runner_delegates_selected_target() -> None:
+    calls = []
+    farming = SimpleNamespace(farm=lambda target: calls.append(target))
+    items = SimpleNamespace(Carrot="Carrot")
+    execute(
+        (SAVE_DIRECTORY / "run_farm.py").read_text(),
+        {"Items": items},
+        {"farming": farming},
+    )
+    if calls != [items.Carrot]:
+        raise AssertionError(f"farm runner selected the wrong target: {calls}")
 
 
-def test_imported_finite_runner_structure() -> None:
-    for filename, (module, function) in IMPORTED_FINITE_RUNNERS.items():
-        source = (SAVE_DIRECTORY / filename).read_text()
-        tree = ast.parse(source)
-        imports = [
-            (node.module, [alias.name for alias in node.names])
-            for node in tree.body
-            if isinstance(node, ast.ImportFrom)
-        ]
-
-        if imports != [(module, [function])]:
-            raise AssertionError(f"{filename} imports the wrong finite operation: {imports}")
-        if any(isinstance(node, ast.While) for node in ast.walk(tree)):
-            raise AssertionError(f"{filename} contains an unbounded loop")
-        if not any(
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == function
-            for node in ast.walk(tree)
-        ):
-            raise AssertionError(f"{filename} never invokes its finite operation")
+def test_goal_runner_delegates_selected_goal() -> None:
+    calls = []
+    goals = SimpleNamespace(
+        CARROT_MASTER="carrot_master",
+        run_goal=lambda goal: calls.append(goal),
+    )
+    execute((SAVE_DIRECTORY / "run_goal.py").read_text(), {}, {"goals": goals})
+    if calls != [goals.CARROT_MASTER]:
+        raise AssertionError(f"goal runner selected the wrong goal: {calls}")
 
 
-def test_parse_only_runner_structure() -> None:
-    for filename in PARSE_ONLY_RUNNERS:
-        ast.parse((SAVE_DIRECTORY / filename).read_text())
+def execute_reset(mode_expression):
+    actions = []
+    messages = []
+    leaderboards = SimpleNamespace(Fastest_Reset="Fastest Reset")
+
+    def simulate(*arguments):
+        actions.append(("simulate", arguments))
+        return "runtime"
+
+    def leaderboard_run(*arguments):
+        actions.append(("leaderboard_run", arguments))
+
+    source = (
+        (SAVE_DIRECTORY / "run_reset.py")
+        .read_text()
+        .replace(
+            "MODE = TEN_SIMULATIONS",
+            "MODE = " + mode_expression,
+        )
+    )
+    execute(
+        source,
+        {
+            "Leaderboards": leaderboards,
+            "simulate": simulate,
+            "leaderboard_run": leaderboard_run,
+            "quick_print": messages.append,
+        },
+    )
+    return actions, messages
 
 
-def test_runner_structure() -> None:
-    for filename, (module, function) in RUNNERS.items():
-        source = (SAVE_DIRECTORY / filename).read_text()
-        tree = ast.parse(source)
-        loop = get_runner_loop(tree, filename)
-        assert_import(tree, filename, module, function)
-        assert_cycle_failure_breaks(loop, filename)
+def test_reset_runner_executes_each_supported_mode() -> None:
+    actions, messages = execute_reset("LEADERBOARD_RESET")
+    if actions != [("leaderboard_run", ("Fastest Reset", "reset_progression", 256))]:
+        raise AssertionError(f"leaderboard mode changed: {actions}")
+    if messages:
+        raise AssertionError("leaderboard mode printed an unexpected simulation result")
 
-        if function not in [
-            node.func.id
-            for node in ast.walk(loop)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-        ]:
-            raise AssertionError(f"{filename} never invokes its bounded operation")
+    actions, messages = execute_reset("ONE_SIMULATION")
+    if len(actions) != 1 or actions[0][0] != "simulate":
+        raise AssertionError(f"one-simulation mode changed: {actions}")
+    if actions[0][1][0] != "reset_progression" or actions[0][1][4] != 17:
+        raise AssertionError(f"one-simulation arguments changed: {actions}")
+    if messages != ["runtime"]:
+        raise AssertionError(f"one-simulation output changed: {messages}")
 
-        if filename == "run_sunflowers.py":
-            if not any(
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "num_items"
-                for node in ast.walk(loop)
-            ):
-                raise AssertionError("sunflower runner lost its static target condition")
-        elif not isinstance(loop.test, ast.Constant) or loop.test.value is not True:
-            raise AssertionError(f"{filename} is not a continuous runner")
+    actions, messages = execute_reset("TEN_SIMULATIONS")
+    if len(actions) != 10 or any(action[0] != "simulate" for action in actions):
+        raise AssertionError(f"ten-simulation mode changed: {actions}")
+    if [action[1][4] for action in actions] != list(range(1, 11)):
+        raise AssertionError("ten-simulation seed matrix changed")
+    if len(messages) != 10:
+        raise AssertionError("ten-simulation output count changed")
 
-        for node in tree.body:
-            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                raise AssertionError(f"{filename} performs work outside its runner loop")
+
+def test_unsupported_reset_mode_stops_before_side_effects() -> None:
+    actions, messages = execute_reset('"unsupported"')
+    if actions:
+        raise AssertionError(f"unsupported reset mode started work: {actions}")
+    if messages != ["Unsupported reset mode: unsupported"]:
+        raise AssertionError(f"unsupported reset diagnostics changed: {messages}")
 
 
 def main() -> None:
-    test_runner_structure()
-    test_import_safe_achievement_modules()
-    test_finite_runner_structure()
-    test_imported_finite_runner_structure()
-    test_parse_only_runner_structure()
-    print(
-        "Passed runner structure, finite-runner, parse-only, failure-exit, and import-safety tests"
-    )
+    test_final_runner_inventory()
+    test_import_safe_implementations()
+    test_farm_runner_delegates_selected_target()
+    test_goal_runner_delegates_selected_goal()
+    test_reset_runner_executes_each_supported_mode()
+    test_unsupported_reset_mode_stops_before_side_effects()
+    print("Passed final runner inventory, delegation, mode, and import-safety tests")
 
 
 if __name__ == "__main__":

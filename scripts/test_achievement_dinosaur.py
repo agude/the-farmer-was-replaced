@@ -141,7 +141,7 @@ def test_successful_run_removes_hat_once_and_checks_bone_delta() -> None:
 
 
 def test_runner_is_finite_and_does_not_import_general_farmer() -> None:
-    runner = (SAVE_DIRECTORY / "run_achievement_dinosaur.py").read_text()
+    runner = (SAVE_DIRECTORY / "run_goal.py").read_text()
     tree = ast.parse(runner)
     imports = [
         (node.module, [alias.name for alias in node.names])
@@ -149,10 +149,10 @@ def test_runner_is_finite_and_does_not_import_general_farmer() -> None:
         if isinstance(node, ast.ImportFrom)
     ]
 
-    if imports != [("goals", ["run_achievement_dinosaur_once"])]:
+    if imports != [("goals", ["CARROT_MASTER"]), ("goals", ["run_goal"])]:
         raise AssertionError(f"dinosaur achievement runner imports changed: {imports}")
-    if "dinosaurs" in runner:
-        raise AssertionError("dinosaur achievement runner imports the general farmer")
+    if "farm_dinosaurs" in runner:
+        raise AssertionError("goal runner imports the general dinosaur farmer")
     if any(isinstance(node, ast.While) for node in ast.walk(tree)):
         raise AssertionError("dinosaur achievement runner is not finite")
 

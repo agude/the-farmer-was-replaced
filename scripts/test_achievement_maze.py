@@ -12,7 +12,6 @@ from pathlib import Path
 
 
 SAVE_DIRECTORY = Path(__file__).resolve().parents[1] / "Save0"
-PROBE_RUNNER = SAVE_DIRECTORY / "run_achievement_maze_probe.py"
 sys.path.insert(0, str(SAVE_DIRECTORY))
 
 import goals as layout  # noqa: E402
@@ -128,10 +127,10 @@ def test_adjacent_regions_do_not_overlap() -> None:
 
 
 def test_placement_probe_is_disabled_by_configuration() -> None:
-    source = PROBE_RUNNER.read_text()
+    source = (SAVE_DIRECTORY / "goals.py").read_text()
     if "ENABLE_MAZE_PLACEMENT_PROBE" not in source:
         raise AssertionError("maze placement probe has no configuration gate")
-    if "if ENABLE_MAZE_PLACEMENT_PROBE" not in source:
+    if "def run_maze_placement_probe_goal" not in source:
         raise AssertionError("maze placement probe runs without explicit enablement")
 
 

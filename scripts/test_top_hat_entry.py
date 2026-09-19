@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Verify the Top Hat executable wrapper and import-safe controller boundary."""
+"""Verify the consolidated goal entry point and controller boundary."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ sys.path.insert(0, str(SAVE_DIRECTORY))
 import goals  # noqa: E402,F401
 
 
-def test_wrapper_only_delegates_to_controller() -> None:
-    source = (SAVE_DIRECTORY / "run_top_hat.py").read_text()
+def test_goal_runner_only_delegates_to_dispatcher() -> None:
+    source = (SAVE_DIRECTORY / "run_goal.py").read_text()
     tree = ast.parse(source)
 
     imports = []
@@ -30,18 +30,20 @@ def test_wrapper_only_delegates_to_controller() -> None:
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             calls.append(node.value)
 
-    if imports != [("goals", ["farm_top_hat"])]:
-        raise AssertionError(f"Top Hat wrapper imports changed: {imports}")
+    if imports != [("goals", ["CARROT_MASTER"]), ("goals", ["run_goal"])]:
+        raise AssertionError(f"Goal runner imports changed: {imports}")
 
     if len(calls) != 1:
-        raise AssertionError("Top Hat wrapper performed unexpected executable work")
+        raise AssertionError("Goal runner performed unexpected executable work")
 
     call = calls[0]
-    if not isinstance(call.func, ast.Name) or call.func.id != "farm_top_hat":
-        raise AssertionError("Top Hat wrapper did not invoke the controller")
+    if not isinstance(call.func, ast.Name) or call.func.id != "run_goal":
+        raise AssertionError("Goal runner did not invoke the dispatcher")
 
-    if call.args or call.keywords:
-        raise AssertionError("Top Hat wrapper passed unexpected controller arguments")
+    if len(call.args) != 1 or call.keywords:
+        raise AssertionError("Goal runner passed unexpected dispatcher arguments")
+    if not isinstance(call.args[0], ast.Name) or call.args[0].id != "GOAL":
+        raise AssertionError("Goal runner did not pass GOAL")
 
 
 def test_controller_has_no_runner_imports() -> None:
@@ -55,7 +57,7 @@ def test_controller_has_no_runner_imports() -> None:
 
 
 def main() -> None:
-    test_wrapper_only_delegates_to_controller()
+    test_goal_runner_only_delegates_to_dispatcher()
     test_controller_has_no_runner_imports()
     print("Passed Top Hat entry-point and import-boundary tests")
 
