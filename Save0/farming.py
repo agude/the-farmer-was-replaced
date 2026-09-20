@@ -299,6 +299,69 @@ def get_tree_bush_row_jobs(world_size: int):
     return rows
 
 
+def maintain_tree_bush_tile(target) -> bool:
+    # Prepare one Tree-or-Bush tile and report whether it is mature.
+    entity = get_entity_type()
+
+    if entity != target:
+        if entity != None:
+            # Harvesting here intentionally clears an incorrect occupant.
+            harvest()
+            if get_entity_type() != None:
+                return None
+
+        if not ensure_ground_for_entity(target):
+            return None
+
+        if not plant(target):
+            return None
+
+        if get_entity_type() != target:
+            return None
+
+    water_if_dry(REGULAR_WATER_THRESHOLD)
+    return can_harvest()
+
+
+def prepare_weird_substance_row(row_y: int) -> bool:
+    # Prepare and mature every Tree-and-Bush tile in one row.
+    size = get_world_size()
+    pending = []
+
+    for x in range(size):
+        pending.append(x)
+
+    while len(pending) > 0:
+        still_pending = []
+
+        for x in pending:
+            move_to(x, row_y)
+            target = get_tree_bush_target(x, row_y)
+            readiness = maintain_tree_bush_tile(target)
+
+            if readiness == None:
+                return False
+
+            if not readiness:
+                still_pending.append(x)
+
+        pending = still_pending
+
+    return True
+
+
+def prepare_weird_substance_field() -> bool:
+    # Prepare and mature the complete field before infection begins.
+    rows = get_tree_bush_row_jobs(get_world_size())
+    results = dispatch_indexed_jobs(rows, prepare_weird_substance_row)
+
+    for result in results:
+        if not result:
+            return False
+
+    return True
+
+
 def tend_tree_row(row_y: int) -> bool:
     # Tend one complete checkerboard row and return after one pass.
     size = get_world_size()
