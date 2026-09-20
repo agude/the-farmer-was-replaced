@@ -93,11 +93,13 @@ def test_weird_substance_stops_before_unfunded_cycle() -> None:
     original_target = farming.WEIRD_SUBSTANCE_TARGET
     original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
     original_reserve = farming.FERTILIZER_RESERVE
+    original_print = getattr(farming, "quick_print", None)
 
     try:
         farming.WEIRD_SUBSTANCE_TARGET = 4
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
         farming.farm_cactus_cycle = lambda *args: calls.append("cactus") or True
+        farming.quick_print = lambda _message: None
 
         for fertilizer_amount, fertilizer_reserve in [(0, 0), (2, 2)]:
             calls.clear()
@@ -119,6 +121,50 @@ def test_weird_substance_stops_before_unfunded_cycle() -> None:
         farming.WEIRD_SUBSTANCE_TARGET = original_target
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
         farming.FERTILIZER_RESERVE = original_reserve
+        if original_print is None:
+            del farming.quick_print
+        else:
+            farming.quick_print = original_print
+
+
+def test_weird_substance_target_and_disabled_preflight_are_side_effect_free() -> None:
+    original_num_items = farming.num_items
+    original_target = farming.WEIRD_SUBSTANCE_TARGET
+    original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+    original_cycle = farming.farm_weird_substance_cycle
+    original_bootstrap = farming.farm_weird_substance_bootstrap
+    original_print = getattr(farming, "quick_print", None)
+    calls.clear()
+    messages.clear()
+
+    try:
+        farming.WEIRD_SUBSTANCE_TARGET = 4
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+        farming.num_items = lambda _item: 4
+        farming.farm_weird_substance_cycle = lambda: calls.append("tree") or False
+        farming.farm_weird_substance_bootstrap = lambda: calls.append("cactus") or False
+        farming.quick_print = messages.append
+
+        if not farming.farm(Items.Weird_Substance):
+            raise AssertionError("target-complete Weird Substance farming failed")
+        if calls or messages:
+            raise AssertionError("target-complete farming performed work")
+
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = False
+        if farming.farm(Items.Weird_Substance):
+            raise AssertionError("disabled Weird Substance farming reported success")
+        if calls or messages != ["Weird Substance production disabled"]:
+            raise AssertionError("disabled farming performed work or emitted the wrong diagnostic")
+    finally:
+        farming.num_items = original_num_items
+        farming.WEIRD_SUBSTANCE_TARGET = original_target
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
+        farming.farm_weird_substance_cycle = original_cycle
+        farming.farm_weird_substance_bootstrap = original_bootstrap
+        if original_print is None:
+            del farming.quick_print
+        else:
+            farming.quick_print = original_print
 
 
 def test_bone_selector_reports_real_preflight_failure() -> None:
@@ -208,6 +254,7 @@ def test_unsupported_selector_has_no_side_effects() -> None:
 def main() -> None:
     test_weird_substance_selector_stops_at_target()
     test_weird_substance_stops_before_unfunded_cycle()
+    test_weird_substance_target_and_disabled_preflight_are_side_effect_free()
     test_bone_selector_reports_real_preflight_failure()
     test_supported_selectors_stop_on_failure()
     test_unsupported_selector_has_no_side_effects()

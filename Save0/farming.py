@@ -1875,6 +1875,7 @@ def farm_weird_substance_bootstrap() -> bool:
         return True
 
     if not should_produce_weird_substance():
+        quick_print("Weird Substance bootstrap unavailable")
         return False
 
     starting_amount = num_items(Items.Weird_Substance)
@@ -1890,10 +1891,17 @@ def farm_weird_substance_bootstrap() -> bool:
     )
 
     if not completed:
+        quick_print("Weird Substance bootstrap failed")
         return False
 
-    if num_items(Items.Weird_Substance) <= starting_amount:
+    final_amount = num_items(Items.Weird_Substance)
+
+    if final_amount <= starting_amount:
         quick_print("Weird Substance bootstrap made no progress")
+        return False
+
+    if final_amount <= WEIRD_SUBSTANCE_RESERVE:
+        quick_print("Weird Substance bootstrap did not create usable seed")
         return False
 
     return True
@@ -1905,6 +1913,7 @@ def farm_weird_substance_bootstrap() -> bool:
 def farm_weird_substance() -> bool:
     # Repeat bounded Tree-and-Bush cycles until the configured target is reached.
     if not ENABLE_WEIRD_SUBSTANCE_PRODUCTION:
+        quick_print("Weird Substance production disabled")
         return False
 
     if num_items(Items.Weird_Substance) >= WEIRD_SUBSTANCE_TARGET:
@@ -1913,9 +1922,6 @@ def farm_weird_substance() -> bool:
     while num_items(Items.Weird_Substance) < WEIRD_SUBSTANCE_TARGET:
         if num_items(Items.Weird_Substance) <= WEIRD_SUBSTANCE_RESERVE:
             if not farm_weird_substance_bootstrap():
-                return False
-
-            if num_items(Items.Weird_Substance) <= WEIRD_SUBSTANCE_RESERVE:
                 return False
 
             continue
@@ -1960,10 +1966,7 @@ def farm(target) -> bool:
         return result
 
     if target == Items.Weird_Substance:
-        result = farm_weird_substance()
-        if not result:
-            quick_print("Farming cycle failed")
-        return result
+        return farm_weird_substance()
     if target == Items.Hay:
         producer = farm_hay_cycle
     elif target == Items.Wood:

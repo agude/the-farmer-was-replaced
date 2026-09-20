@@ -74,6 +74,7 @@ def test_no_seed_and_no_usable_fertilizer_has_no_actions() -> None:
     original_target = farming.WEIRD_SUBSTANCE_TARGET
     original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
     original_reserve = farming.WEIRD_SUBSTANCE_RESERVE
+    original_print = getattr(farming, "quick_print", None)
 
     try:
         farming.num_items = lambda item: inventory[item]
@@ -82,6 +83,7 @@ def test_no_seed_and_no_usable_fertilizer_has_no_actions() -> None:
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
         farming.farm_cactus_cycle = lambda *args: calls.append("cactus") or True
         farming.farm_weird_substance_cycle = lambda: calls.append("tree") or True
+        farming.quick_print = lambda _message: None
 
         if farming.farm_weird_substance():
             raise AssertionError("unfunded bootstrap reported success")
@@ -97,6 +99,10 @@ def test_no_seed_and_no_usable_fertilizer_has_no_actions() -> None:
         farming.WEIRD_SUBSTANCE_TARGET = original_target
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
         farming.WEIRD_SUBSTANCE_RESERVE = original_reserve
+        if original_print is None:
+            del farming.quick_print
+        else:
+            farming.quick_print = original_print
 
 
 def test_successful_bootstrap_runs_once_before_tree_cycle() -> None:
