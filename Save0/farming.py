@@ -1363,38 +1363,40 @@ def run_dinosaur_once(world_size: int) -> bool:
     return True
 
 
-def farm_dinosaurs() -> None:
+def farm_dinosaurs() -> bool:
     # Run isolated full-field dinosaur cycles until the bone target is met.
     if not ENABLE_DINOSAUR_FARM:
-        return
+        return False
 
     if num_items(Items.Bone) >= BONE_TARGET:
-        return
+        return True
 
     if num_unlocked(Unlocks.Dinosaurs) == 0:
-        return
+        return False
 
     apple_cost = get_apple_cactus_cost()
 
     if apple_cost <= 0:
-        return
+        return False
 
     world_size = get_world_size()
 
     if world_size < 2 or world_size % 2:
-        return
+        return False
 
     run_cost = get_full_run_cactus_cost(world_size, apple_cost)
 
     if not can_fund_dinosaur_run(run_cost):
-        return
+        return False
 
     while num_items(Items.Bone) < BONE_TARGET:
         if not can_fund_dinosaur_run(run_cost):
-            return
+            return False
 
         if not run_dinosaur_once(world_size):
-            return
+            return False
+
+    return True
 
 
 # Fresh maze farming
@@ -1627,8 +1629,35 @@ def can_afford_cost(cost, protected_inventory=None, cycle_budget=None) -> bool:
 
 
 def farm_weird_substance_cycle() -> bool:
-    # Reuse configured crop harvesting and its existing fertilizer policy.
-    farm_mixed_cycle()
+    # Use the existing cactus harvest boundary for fertilizer production.
+    return farm_cactus_cycle(
+        CACTUS_START_X,
+        CACTUS_START_Y,
+        CACTUS_SIZE,
+        CACTUS_SIZE,
+        CACTUS_REVERSE_SORT,
+        WEIRD_SUBSTANCE_TARGET,
+        FERTILIZER_RESERVE,
+        ENABLE_WEIRD_SUBSTANCE_PRODUCTION,
+    )
+
+
+def farm_weird_substance() -> bool:
+    # Repeat bounded fertilizer cycles until the configured target is reached.
+    if not ENABLE_WEIRD_SUBSTANCE_PRODUCTION:
+        return False
+
+    if num_items(Items.Weird_Substance) >= WEIRD_SUBSTANCE_TARGET:
+        return True
+
+    while num_items(Items.Weird_Substance) < WEIRD_SUBSTANCE_TARGET:
+        starting_amount = num_items(Items.Weird_Substance)
+        if not farm_weird_substance_cycle():
+            return False
+        if num_items(Items.Weird_Substance) <= starting_amount:
+            quick_print("Weird Substance cycle made no progress")
+            return False
+
     return True
 
 
@@ -1655,7 +1684,7 @@ def farm(target) -> bool:
 
     if target == Items.Bone:
         result = farm_dinosaurs()
-        if result != None and not result:
+        if not result:
             quick_print("Farming cycle failed")
         return result
 
@@ -1666,8 +1695,11 @@ def farm(target) -> bool:
         return result
 
     if target == Items.Weird_Substance:
-        producer = farm_weird_substance_cycle
-    elif target == Items.Hay:
+        result = farm_weird_substance()
+        if not result:
+            quick_print("Farming cycle failed")
+        return result
+    if target == Items.Hay:
         producer = farm_hay_cycle
     elif target == Items.Wood:
         producer = farm_tree_cycle

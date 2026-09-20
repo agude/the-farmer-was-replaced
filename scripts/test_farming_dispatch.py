@@ -29,7 +29,14 @@ class Items:
     Weird_Substance = "Weird Substance"
 
 
+class Unlocks:
+    Dinosaurs = "Dinosaurs"
+
+
 farming.Items = Items
+farming.Unlocks = Unlocks
+farming.num_items = lambda _item: 0
+REAL_FARM_DINOSAURS = farming.farm_dinosaurs
 calls = []
 messages = []
 
@@ -41,6 +48,90 @@ def failing_producer() -> bool:
 
 def successful_mixed_farm() -> None:
     calls.append("mixed")
+
+
+def test_weird_substance_uses_fertilizer_producer() -> None:
+    calls.clear()
+    original_cycle = farming.farm_cactus_cycle
+    original_target = farming.WEIRD_SUBSTANCE_TARGET
+    original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+
+    try:
+        farming.WEIRD_SUBSTANCE_TARGET = 10
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+        farming.farm_cactus_cycle = lambda *args: calls.append(args) or True
+        farming.num_items = lambda _item: 10
+        if not farming.farm_weird_substance_cycle():
+            raise AssertionError("Weird Substance cycle reported failure")
+        if calls != [
+            (
+                farming.CACTUS_START_X,
+                farming.CACTUS_START_Y,
+                farming.CACTUS_SIZE,
+                farming.CACTUS_SIZE,
+                farming.CACTUS_REVERSE_SORT,
+                10,
+                farming.FERTILIZER_RESERVE,
+                True,
+            )
+        ]:
+            raise AssertionError("Weird Substance cycle did not use the cactus producer")
+    finally:
+        farming.farm_cactus_cycle = original_cycle
+        farming.WEIRD_SUBSTANCE_TARGET = original_target
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
+
+
+def test_weird_substance_selector_stops_at_target() -> None:
+    calls.clear()
+    original_cycle = farming.farm_weird_substance_cycle
+    original_target = farming.WEIRD_SUBSTANCE_TARGET
+    original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+    amount = [0]
+
+    def produce_cycle() -> bool:
+        calls.append("weird")
+        amount[0] += 2
+        return True
+
+    try:
+        farming.WEIRD_SUBSTANCE_TARGET = 4
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+        farming.farm_weird_substance_cycle = produce_cycle
+        farming.num_items = lambda _item: amount[0]
+        if not farming.farm(Items.Weird_Substance):
+            raise AssertionError("Weird Substance selector reported failure")
+        if calls != ["weird", "weird"]:
+            raise AssertionError("Weird Substance selector did not stop at its target")
+    finally:
+        farming.farm_weird_substance_cycle = original_cycle
+        farming.WEIRD_SUBSTANCE_TARGET = original_target
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
+
+
+def test_bone_selector_reports_real_preflight_failure() -> None:
+    messages.clear()
+    original_num_unlocked = getattr(farming, "num_unlocked", None)
+    original_print = getattr(farming, "quick_print", None)
+
+    try:
+        farming.farm_dinosaurs = REAL_FARM_DINOSAURS
+        farming.num_unlocked = lambda _unlock: 0
+        farming.quick_print = messages.append
+        if farming.farm(Items.Bone):
+            raise AssertionError("locked dinosaur selector reported success")
+        if messages != ["Farming cycle failed"]:
+            raise AssertionError(f"Bone preflight diagnostic changed: {messages}")
+    finally:
+        farming.farm_dinosaurs = REAL_FARM_DINOSAURS
+        if original_num_unlocked is None:
+            del farming.num_unlocked
+        else:
+            farming.num_unlocked = original_num_unlocked
+        if original_print is None:
+            del farming.quick_print
+        else:
+            farming.quick_print = original_print
 
 
 def test_supported_selectors_stop_on_failure() -> None:
@@ -104,6 +195,9 @@ def test_unsupported_selector_has_no_side_effects() -> None:
 
 
 def main() -> None:
+    test_weird_substance_uses_fertilizer_producer()
+    test_weird_substance_selector_stops_at_target()
+    test_bone_selector_reports_real_preflight_failure()
     test_supported_selectors_stop_on_failure()
     test_unsupported_selector_has_no_side_effects()
     print("Passed generic farming selector, failure, and unsupported-target tests")

@@ -39,8 +39,10 @@ def test_debug_and_benchmark_modes_default_to_disabled() -> None:
         raise AssertionError("achievement debug output must default to disabled")
     if goals.BENCHMARK_MODE:
         raise AssertionError("achievement benchmark mode must default to disabled")
-    if goals.ENABLE_MAZE_PLACEMENT_PROBE:
-        raise AssertionError("maze placement probe must default to disabled")
+    if not hasattr(goals, "MAZE_PLACEMENT_PROBE"):
+        raise AssertionError("maze placement probe selector is missing")
+    if hasattr(goals, "ENABLE_MAZE_PLACEMENT_PROBE"):
+        raise AssertionError("maze placement probe still requires goal-module configuration")
 
 
 def test_maze_layout_contract() -> None:

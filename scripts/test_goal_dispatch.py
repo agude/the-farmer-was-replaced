@@ -88,9 +88,30 @@ def test_unsupported_goal_stops_before_actions() -> None:
             setattr(goals, name, strategy)
 
 
+def test_maze_probe_goal_always_runs_selected_probe() -> None:
+    calls = []
+    original_probe = goals.run_maze_placement_probe
+    original_print = getattr(goals, "quick_print", None)
+
+    try:
+        goals.run_maze_placement_probe = lambda: calls.append("probe") or True
+        goals.quick_print = lambda _message: None
+        if not goals.run_maze_placement_probe_goal():
+            raise AssertionError("selected maze probe reported failure")
+        if calls != ["probe"]:
+            raise AssertionError("selected maze probe did not execute")
+    finally:
+        goals.run_maze_placement_probe = original_probe
+        if original_print is None:
+            del goals.quick_print
+        else:
+            goals.quick_print = original_print
+
+
 def main() -> None:
     test_supported_goals_reach_one_strategy()
     test_unsupported_goal_stops_before_actions()
+    test_maze_probe_goal_always_runs_selected_probe()
     print("Passed named goal dispatch and unsupported-selector tests")
 
 

@@ -208,7 +208,16 @@ def test_runner_is_a_thin_finite_entry_point() -> None:
         for node in tree.body
         if isinstance(node, ast.ImportFrom)
     ]
-    if imports != [("goals", ["CARROT_MASTER"]), ("goals", ["run_goal"])]:
+    if imports != [
+        ("goals", ["CARROT_MASTER"]),
+        ("goals", ["DINOSAUR_MASTER"]),
+        ("goals", ["HEALER"]),
+        ("goals", ["MAZE_MASTER"]),
+        ("goals", ["MAZE_PLACEMENT_PROBE"]),
+        ("goals", ["TOP_HAT"]),
+        ("goals", ["HAY_MASTER"]),
+        ("goals", ["run_goal"]),
+    ]:
         raise AssertionError(f"Healer runner imports changed: {imports}")
     if any(isinstance(node, (ast.For, ast.AsyncFor, ast.While)) for node in ast.walk(tree)):
         raise AssertionError("Healer runner must be finite")

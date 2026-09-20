@@ -31,9 +31,6 @@ ACHIEVEMENT_GOLD_TARGET = 2000000
 
 DEBUG_OUTPUT = False
 BENCHMARK_MODE = False
-ENABLE_MAZE_PLACEMENT_PROBE = False
-
-
 MAZE_REGION_SIZE = 4
 MAZE_REGION_COLUMNS = 8
 MAZE_REGION_ROWS = 4
@@ -2743,9 +2740,6 @@ def run_healer_goal() -> bool:
 
 
 def run_maze_placement_probe_goal() -> bool:
-    if not ENABLE_MAZE_PLACEMENT_PROBE:
-        return True
-
     succeeded = run_maze_placement_probe()
     if not succeeded:
         quick_print("Maze placement probe failed")

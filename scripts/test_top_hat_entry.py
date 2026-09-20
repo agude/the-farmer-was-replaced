@@ -30,7 +30,16 @@ def test_goal_runner_only_delegates_to_dispatcher() -> None:
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             calls.append(node.value)
 
-    if imports != [("goals", ["CARROT_MASTER"]), ("goals", ["run_goal"])]:
+    if imports != [
+        ("goals", ["CARROT_MASTER"]),
+        ("goals", ["DINOSAUR_MASTER"]),
+        ("goals", ["HEALER"]),
+        ("goals", ["MAZE_MASTER"]),
+        ("goals", ["MAZE_PLACEMENT_PROBE"]),
+        ("goals", ["TOP_HAT"]),
+        ("goals", ["HAY_MASTER"]),
+        ("goals", ["run_goal"]),
+    ]:
         raise AssertionError(f"Goal runner imports changed: {imports}")
 
     if len(calls) != 1:

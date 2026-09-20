@@ -126,12 +126,12 @@ def test_adjacent_regions_do_not_overlap() -> None:
         raise AssertionError(f"adjacent regions overlap: {first}, {second}")
 
 
-def test_placement_probe_is_disabled_by_configuration() -> None:
+def test_placement_probe_is_enabled_by_goal_selection() -> None:
     source = (SAVE_DIRECTORY / "goals.py").read_text()
-    if "ENABLE_MAZE_PLACEMENT_PROBE" not in source:
-        raise AssertionError("maze placement probe has no configuration gate")
     if "def run_maze_placement_probe_goal" not in source:
-        raise AssertionError("maze placement probe runs without explicit enablement")
+        raise AssertionError("maze placement probe goal is missing")
+    if "succeeded = run_maze_placement_probe()" not in source:
+        raise AssertionError("maze placement probe goal does not run the probe")
 
 
 def test_probe_maps_centered_and_edge_adjusted_bounds() -> None:
@@ -269,7 +269,7 @@ def main() -> None:
     test_centered_bounds_cover_edges_and_corners()
     test_safe_creation_coordinates_reproduce_requested_regions()
     test_adjacent_regions_do_not_overlap()
-    test_placement_probe_is_disabled_by_configuration()
+    test_placement_probe_is_enabled_by_goal_selection()
     test_probe_maps_centered_and_edge_adjusted_bounds()
     test_worker_prefixes_are_disjoint()
     test_invalid_and_outside_coordinates()

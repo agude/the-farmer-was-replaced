@@ -67,7 +67,10 @@ def test_import_safe_implementations() -> None:
 
 def test_farm_runner_delegates_selected_target() -> None:
     calls = []
-    farming = SimpleNamespace(farm=lambda target: calls.append(target))
+    farming = SimpleNamespace(
+        MIXED_FARM="MIXED_FARM",
+        farm=lambda target: calls.append(target),
+    )
     items = SimpleNamespace(Carrot="Carrot")
     execute(
         (SAVE_DIRECTORY / "run_farm.py").read_text(),
@@ -77,16 +80,57 @@ def test_farm_runner_delegates_selected_target() -> None:
     if calls != [items.Carrot]:
         raise AssertionError(f"farm runner selected the wrong target: {calls}")
 
+    mixed_source = (
+        (SAVE_DIRECTORY / "run_farm.py")
+        .read_text()
+        .replace(
+            "TARGET = Items.Carrot",
+            "TARGET = MIXED_FARM",
+        )
+    )
+    calls.clear()
+    execute(mixed_source, {"Items": items}, {"farming": farming})
+    if calls != [farming.MIXED_FARM]:
+        raise AssertionError("farm runner cannot select MIXED_FARM")
+
 
 def test_goal_runner_delegates_selected_goal() -> None:
     calls = []
     goals = SimpleNamespace(
         CARROT_MASTER="carrot_master",
+        HAY_MASTER="hay_master",
+        DINOSAUR_MASTER="dinosaur_master",
+        MAZE_MASTER="maze_master",
+        HEALER="healer",
+        MAZE_PLACEMENT_PROBE="maze_placement_probe",
+        TOP_HAT="top_hat",
         run_goal=lambda goal: calls.append(goal),
     )
-    execute((SAVE_DIRECTORY / "run_goal.py").read_text(), {}, {"goals": goals})
-    if calls != [goals.CARROT_MASTER]:
-        raise AssertionError(f"goal runner selected the wrong goal: {calls}")
+    source = (SAVE_DIRECTORY / "run_goal.py").read_text()
+    selectors = (
+        goals.HAY_MASTER,
+        goals.CARROT_MASTER,
+        goals.DINOSAUR_MASTER,
+        goals.MAZE_MASTER,
+        goals.HEALER,
+        goals.MAZE_PLACEMENT_PROBE,
+        goals.TOP_HAT,
+    )
+    for selector in selectors:
+        constant_name = {
+            goals.HAY_MASTER: "HAY_MASTER",
+            goals.CARROT_MASTER: "CARROT_MASTER",
+            goals.DINOSAUR_MASTER: "DINOSAUR_MASTER",
+            goals.MAZE_MASTER: "MAZE_MASTER",
+            goals.HEALER: "HEALER",
+            goals.MAZE_PLACEMENT_PROBE: "MAZE_PLACEMENT_PROBE",
+            goals.TOP_HAT: "TOP_HAT",
+        }[selector]
+        selected_source = source.replace("GOAL = CARROT_MASTER", "GOAL = " + constant_name)
+        calls.clear()
+        execute(selected_source, {}, {"goals": goals})
+        if calls != [selector]:
+            raise AssertionError(f"goal runner selected the wrong goal: {calls}")
 
 
 def execute_reset(mode_expression):

@@ -246,24 +246,28 @@ def test_startup_safeguards() -> None:
     disabled = FarmSimulator()
     disabled.install()
     farming.ENABLE_DINOSAUR_FARM = False
-    farming.farm_dinosaurs()
+    if farming.farm_dinosaurs():
+        raise AssertionError("disabled dinosaur mode reported success")
     assert_no_actions(disabled, "disabled dinosaur mode")
 
     configure_dinosaur_mode()
     satisfied = FarmSimulator(bones=100)
     satisfied.install()
-    farming.farm_dinosaurs()
+    if not farming.farm_dinosaurs():
+        raise AssertionError("satisfied bone target reported failure")
     assert_no_actions(satisfied, "satisfied bone target")
 
     locked = FarmSimulator(unlocked=0)
     locked.install()
-    farming.farm_dinosaurs()
+    if farming.farm_dinosaurs():
+        raise AssertionError("locked dinosaur upgrade reported success")
     assert_no_actions(locked, "locked dinosaur upgrade")
 
     for world_size in (1, 3, 5):
         odd = FarmSimulator(world_size=world_size)
         odd.install()
-        farming.farm_dinosaurs()
+        if farming.farm_dinosaurs():
+            raise AssertionError(f"odd world size {world_size} reported success")
         assert_no_actions(odd, f"odd world size {world_size}")
 
     invalid_costs = [
@@ -277,7 +281,8 @@ def test_startup_safeguards() -> None:
     for invalid_cost in invalid_costs:
         invalid = FarmSimulator(apple_cost=invalid_cost)
         invalid.install()
-        farming.farm_dinosaurs()
+        if farming.farm_dinosaurs():
+            raise AssertionError(f"invalid apple cost {invalid_cost!r} reported success")
         assert_no_actions(invalid, f"invalid apple cost {invalid_cost!r}")
 
 
@@ -290,12 +295,14 @@ def test_cost_and_reserve() -> None:
 
     insufficient = FarmSimulator(cactus=16)
     insufficient.install()
-    farming.farm_dinosaurs()
+    if farming.farm_dinosaurs():
+        raise AssertionError("underfunded dinosaur run reported success")
     assert_no_actions(insufficient, "underfunded dinosaur run")
 
     funded = FarmSimulator(cactus=17, bone_gain=100)
     funded.install()
-    farming.farm_dinosaurs()
+    if not farming.farm_dinosaurs():
+        raise AssertionError("funded dinosaur run reported failure")
 
     if funded.events != ["clear", "run"]:
         raise AssertionError(f"funded dinosaur run did not start once: {funded.events}")
@@ -384,7 +391,8 @@ def test_repeated_runs_stop_at_target() -> None:
     simulator = FarmSimulator(cactus=100, bone_gain=10)
     simulator.install()
     farming.BONE_TARGET = 20
-    farming.farm_dinosaurs()
+    if not farming.farm_dinosaurs():
+        raise AssertionError("repeated dinosaur runs reported failure")
 
     if simulator.run_calls != 2:
         raise AssertionError("dinosaur farming did not stop at the bone target")
