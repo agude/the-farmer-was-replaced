@@ -173,6 +173,10 @@ def farm_regular_tiles() -> None:
 # Persistent row farming
 
 
+PERSISTENT_STOP_X = 0
+PERSISTENT_STOP_Y = 0
+
+
 def get_persistent_row_groups(rows):
     # Assign rows across the available drones for the lifetime of a run.
     if len(rows) == 0:
@@ -194,16 +198,54 @@ def get_persistent_row_groups(rows):
     return groups
 
 
+def initialize_persistent_farm_signal() -> None:
+    # Reserve an empty grassland tile for the shared stop signal.
+    move_to(PERSISTENT_STOP_X, PERSISTENT_STOP_Y)
+
+    if get_entity_type() != None:
+        # The control tile is intentionally cleared before persistent farming.
+        harvest()
+
+    if get_ground_type() == Grounds.Soil:
+        till()
+
+
+def signal_persistent_farm_failure() -> None:
+    # Soil at the control tile tells every independent drone to stop.
+    move_to(PERSISTENT_STOP_X, PERSISTENT_STOP_Y)
+
+    if get_entity_type() != None:
+        harvest()
+
+    if get_ground_type() == Grounds.Grassland:
+        till()
+
+
+def persistent_farm_has_failed() -> bool:
+    # Poll the shared farm-state signal between row passes.
+    move_to(PERSISTENT_STOP_X, PERSISTENT_STOP_Y)
+    return get_ground_type() == Grounds.Soil
+
+
 def supervise_persistent_farm_workers(worker_handles) -> bool:
     # A persistent worker returning means its farming loop failed.
     for worker in worker_handles:
-        if not has_finished(worker):
-            continue
-
-        wait_for(worker)
-        return False
+        if has_finished(worker):
+            return False
 
     return True
+
+
+def wait_for_persistent_farm_workers(worker_handles) -> None:
+    # Join every child after the stop signal makes its loop terminate.
+    for worker in worker_handles:
+        wait_for(worker)
+
+
+def stop_persistent_farm_workers(worker_handles) -> None:
+    # Signal all children before waiting so no worker remains active.
+    signal_persistent_farm_failure()
+    wait_for_persistent_farm_workers(worker_handles)
 
 
 def run_persistent_row_jobs(rows, child_loop, parent_cycle) -> bool:
@@ -212,6 +254,7 @@ def run_persistent_row_jobs(rows, child_loop, parent_cycle) -> bool:
     if len(groups) == 0:
         return False
 
+    initialize_persistent_farm_signal()
     parent_rows = []
     worker_handles = []
 
@@ -229,9 +272,11 @@ def run_persistent_row_jobs(rows, child_loop, parent_cycle) -> bool:
 
     while True:
         if not parent_cycle(parent_rows):
+            stop_persistent_farm_workers(worker_handles)
             return False
 
         if not supervise_persistent_farm_workers(worker_handles):
+            stop_persistent_farm_workers(worker_handles)
             return False
 
 
@@ -281,13 +326,16 @@ def tend_hay_tile() -> None:
     water_if_dry(REGULAR_WATER_THRESHOLD)
 
 
-def harvest_grass_row(row_y: int) -> None:
+def harvest_grass_row(row_y: int, preserve_stop_tile: bool = False) -> None:
     # Harvest one complete row and leave the drone at its row start.
     size = get_world_size()
     move_to(0, row_y)
     change_hat(random_color_hat())
 
     for x in range(size):
+        if preserve_stop_tile and x == PERSISTENT_STOP_X and row_y == PERSISTENT_STOP_Y:
+            continue
+
         move_to(x, row_y)
         tend_hay_tile()
 
@@ -306,8 +354,11 @@ def farm_hay_cycle() -> bool:
 
 def tend_hay_rows(rows) -> bool:
     # Complete one pass over the rows owned by the current drone.
+    if persistent_farm_has_failed():
+        return False
+
     for row_y in rows:
-        harvest_grass_row(row_y)
+        harvest_grass_row(row_y, True)
 
     return True
 
@@ -567,12 +618,15 @@ def farm_weird_substance_cycle() -> bool:
     return True
 
 
-def tend_tree_row(row_y: int) -> bool:
+def tend_tree_row(row_y: int, preserve_stop_tile: bool = False) -> bool:
     # Tend one complete checkerboard row and return after one pass.
     size = get_world_size()
     move_to(0, row_y)
 
     for x in range(size):
+        if preserve_stop_tile and x == PERSISTENT_STOP_X and row_y == PERSISTENT_STOP_Y:
+            continue
+
         move_to(x, row_y)
         target = get_tree_target(x, row_y)
 
@@ -606,8 +660,11 @@ def farm_tree_cycle() -> bool:
 
 def tend_tree_rows(rows) -> bool:
     # Complete one pass over the rows owned by the current drone.
+    if persistent_farm_has_failed():
+        return False
+
     for row_y in rows:
-        if not tend_tree_row(row_y):
+        if not tend_tree_row(row_y, True):
             return False
 
     return True
@@ -617,6 +674,7 @@ def run_tree_rows(rows) -> bool:
     # Keep one drone on its assigned tree-and-bush rows for the entire run.
     while True:
         if not tend_tree_rows(rows):
+            signal_persistent_farm_failure()
             return False
 
 
