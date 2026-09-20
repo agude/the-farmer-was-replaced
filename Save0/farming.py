@@ -321,6 +321,80 @@ def farm_tree_cycle() -> bool:
     return True
 
 
+# Weird Substance infection geometry
+
+
+def get_weird_substance_footprint(row: int, column: int, world_size: int):
+    # Return the five wrapped cells toggled by one Weird Substance use.
+    return [
+        (row, column),
+        ((row - 1) % world_size, column),
+        ((row + 1) % world_size, column),
+        (row, (column - 1) % world_size),
+        (row, (column + 1) % world_size),
+    ]
+
+
+def has_distinct_cells(cells) -> bool:
+    # Return whether a footprint contains five different cells.
+    if len(cells) != 5:
+        return False
+
+    for index in range(len(cells)):
+        if cells[index] in cells[:index]:
+            return False
+
+    return True
+
+
+def footprint_overlaps(first_cells, second_cells) -> bool:
+    # Return whether two application footprints share a cell.
+    for cell in first_cells:
+        if cell in second_cells:
+            return True
+
+    return False
+
+
+def get_weird_substance_centers(world_size: int):
+    # Return a non-overlapping two-row, three-column application mask.
+    if world_size < 3:
+        return []
+
+    centers = []
+    used_cells = []
+    row_index = 0
+
+    for row in range(0, world_size - 1, 2):
+        first_column = row_index % 3
+        row_centers = []
+        row_cells = []
+
+        for column in range(first_column, world_size, 3):
+            footprint = get_weird_substance_footprint(row, column, world_size)
+
+            if not has_distinct_cells(footprint):
+                break
+
+            if footprint_overlaps(footprint, row_cells):
+                break
+
+            row_centers.append((row, column))
+            row_cells += footprint
+
+        if len(row_centers) == 0:
+            break
+
+        if footprint_overlaps(row_cells, used_cells):
+            break
+
+        centers += row_centers
+        used_cells += row_cells
+        row_index += 1
+
+    return centers
+
+
 # Pumpkin farming
 
 
