@@ -124,7 +124,7 @@ def test_finite_row_preserves_lifecycle() -> None:
         if event[0] == "plant":
             planted_targets.append(event[1])
 
-    if planted_targets != [Entities.Tree, Entities.Bush, Entities.Tree]:
+    if planted_targets != [Entities.Bush, Entities.Tree, Entities.Bush]:
         raise AssertionError(f"checkerboard planting changed: {planted_targets}")
 
     if events.count("harvest") != 3 or events.count("water") != 3:

@@ -278,10 +278,25 @@ def farm_carrot_cycle() -> bool:
 
 def get_tree_target(x: int, y: int):
     # Keep trees orthogonally separated with bushes on the other color.
-    if (x + y) % 2:
+    return get_tree_bush_target(x, y)
+
+
+def get_tree_bush_target(x: int, y: int):
+    # Return the checkerboard entity for a Tree-and-Bush field.
+    if (x + y) % 2 == 0:
         return Entities.Tree
 
     return Entities.Bush
+
+
+def get_tree_bush_row_jobs(world_size: int):
+    # Return one row job for every coordinate row in the field.
+    rows = []
+
+    for row_y in range(world_size):
+        rows.append(row_y)
+
+    return rows
 
 
 def tend_tree_row(row_y: int) -> bool:
