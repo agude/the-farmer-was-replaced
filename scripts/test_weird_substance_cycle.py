@@ -151,9 +151,11 @@ def test_cycle_accounts_for_net_weird_substance_delta() -> None:
     original_apply = farming.apply_weird_substance_mask
     original_harvest = farming.harvest_weird_substance_field
     original_print = getattr(farming, "quick_print", None)
+    original_world_size = getattr(farming, "get_world_size", None)
 
     try:
         farming.num_items = lambda _item: inventory[0]
+        farming.get_world_size = lambda: 4
         farming.prepare_weird_substance_field = lambda: events.append("prepare") or True
 
         def apply_mask():
@@ -189,6 +191,10 @@ def test_cycle_accounts_for_net_weird_substance_delta() -> None:
             del farming.quick_print
         else:
             farming.quick_print = original_print
+        if original_world_size is None:
+            del farming.get_world_size
+        else:
+            farming.get_world_size = original_world_size
 
 
 def test_zero_or_negative_delta_stops_with_seed_diagnostic() -> None:
@@ -199,9 +205,11 @@ def test_zero_or_negative_delta_stops_with_seed_diagnostic() -> None:
     original_apply = farming.apply_weird_substance_mask
     original_harvest = farming.harvest_weird_substance_field
     original_print = getattr(farming, "quick_print", None)
+    original_world_size = getattr(farming, "get_world_size", None)
 
     try:
         farming.num_items = lambda _item: inventory[0]
+        farming.get_world_size = lambda: 4
         farming.prepare_weird_substance_field = lambda: True
         farming.apply_weird_substance_mask = lambda: inventory.__setitem__(0, 8) or 2
         farming.harvest_weird_substance_field = lambda: True
@@ -223,22 +231,77 @@ def test_zero_or_negative_delta_stops_with_seed_diagnostic() -> None:
             del farming.quick_print
         else:
             farming.quick_print = original_print
+        if original_world_size is None:
+            del farming.get_world_size
+        else:
+            farming.get_world_size = original_world_size
+
+
+def test_partial_infection_failure_stops_before_harvest() -> None:
+    inventory = [10]
+    events = []
+    messages = []
+    original_num_items = getattr(farming, "num_items", None)
+    original_prepare = farming.prepare_weird_substance_field
+    original_apply = farming.apply_weird_substance_mask
+    original_harvest = farming.harvest_weird_substance_field
+    original_print = getattr(farming, "quick_print", None)
+    original_world_size = getattr(farming, "get_world_size", None)
+
+    try:
+        farming.num_items = lambda _item: inventory[0]
+        farming.get_world_size = lambda: 4
+        farming.prepare_weird_substance_field = lambda: events.append("prepare") or True
+
+        def apply_partial_mask():
+            events.append("infect")
+            inventory[0] -= 1
+            return 1
+
+        farming.apply_weird_substance_mask = apply_partial_mask
+        farming.harvest_weird_substance_field = lambda: events.append("harvest") or True
+        farming.quick_print = messages.append
+
+        if farming.farm_weird_substance_cycle():
+            raise AssertionError("partial infection failure reported success")
+        if events != ["prepare", "infect"]:
+            raise AssertionError(f"partial infection reached harvest: {events}")
+        if messages != ["Weird Substance infection failed: applied=1, expected=2"]:
+            raise AssertionError(f"partial infection diagnostic changed: {messages}")
+    finally:
+        if original_num_items is None:
+            del farming.num_items
+        else:
+            farming.num_items = original_num_items
+        farming.prepare_weird_substance_field = original_prepare
+        farming.apply_weird_substance_mask = original_apply
+        farming.harvest_weird_substance_field = original_harvest
+        if original_print is None:
+            del farming.quick_print
+        else:
+            farming.quick_print = original_print
+        if original_world_size is None:
+            del farming.get_world_size
+        else:
+            farming.get_world_size = original_world_size
 
 
 def test_failed_harvest_stops_cycle() -> None:
-    inventory = [10]
+    inventory = [1]
     events = []
     original_num_items = getattr(farming, "num_items", None)
     original_prepare = farming.prepare_weird_substance_field
     original_apply = farming.apply_weird_substance_mask
     original_harvest = farming.harvest_weird_substance_field
     original_print = getattr(farming, "quick_print", None)
+    original_world_size = getattr(farming, "get_world_size", None)
 
     try:
         farming.num_items = lambda _item: inventory[0]
+        farming.get_world_size = lambda: 4
         farming.prepare_weird_substance_field = lambda: events.append("prepare") or True
         farming.apply_weird_substance_mask = lambda: (
-            events.append("infect") or inventory.__setitem__(0, 9) or 1
+            events.append("infect") or inventory.__setitem__(0, 0) or 1
         )
         farming.harvest_weird_substance_field = lambda: events.append("harvest") or False
         farming.quick_print = events.append
@@ -259,6 +322,10 @@ def test_failed_harvest_stops_cycle() -> None:
             del farming.quick_print
         else:
             farming.quick_print = original_print
+        if original_world_size is None:
+            del farming.get_world_size
+        else:
+            farming.get_world_size = original_world_size
 
 
 def main() -> None:
@@ -266,6 +333,7 @@ def main() -> None:
     test_harvest_workers_join_before_cycle_accounting()
     test_cycle_accounts_for_net_weird_substance_delta()
     test_zero_or_negative_delta_stops_with_seed_diagnostic()
+    test_partial_infection_failure_stops_before_harvest()
     test_failed_harvest_stops_cycle()
     print("Passed Weird Substance harvest and cycle accounting tests")
 

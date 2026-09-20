@@ -299,8 +299,16 @@ def get_tree_bush_row_jobs(world_size: int):
     return rows
 
 
+def get_weird_substance_target(x: int, y: int, world_size: int):
+    # Use Carrot centers so each application infects four neighboring Trees.
+    if is_weird_substance_center(x, y, world_size):
+        return Entities.Carrot
+
+    return get_tree_bush_target(x, y)
+
+
 def maintain_tree_bush_tile(target) -> bool:
-    # Prepare one Tree-or-Bush tile and report whether it is mature.
+    # Prepare one field tile and report whether it is mature.
     entity = get_entity_type()
 
     if entity != target:
@@ -324,7 +332,7 @@ def maintain_tree_bush_tile(target) -> bool:
 
 
 def prepare_weird_substance_row(row_y: int) -> bool:
-    # Prepare and mature every Tree-and-Bush tile in one row.
+    # Prepare and mature one row of the Weird Substance field.
     size = get_world_size()
     pending = []
 
@@ -336,7 +344,7 @@ def prepare_weird_substance_row(row_y: int) -> bool:
 
         for x in pending:
             move_to(x, row_y)
-            target = get_tree_bush_target(x, row_y)
+            target = get_weird_substance_target(x, row_y, size)
             readiness = maintain_tree_bush_tile(target)
 
             if readiness == None:
@@ -364,21 +372,21 @@ def prepare_weird_substance_field() -> bool:
 
 def apply_weird_substance_mask() -> int:
     # Apply as much of the safe mask as usable seed inventory permits.
-    usable_seed = num_items(Items.Weird_Substance) - WEIRD_SUBSTANCE_RESERVE
-    if usable_seed <= 0:
-        return 0
-
     centers = get_weird_substance_centers(get_world_size())
-    application_count = usable_seed
-
-    if application_count > len(centers):
-        application_count = len(centers)
+    application_count = get_weird_substance_application_count(
+        num_items(Items.Weird_Substance),
+        WEIRD_SUBSTANCE_RESERVE,
+        len(centers),
+    )
 
     successful_applications = 0
 
     for index in range(application_count):
         row, column = centers[index]
         move_to(column, row)
+
+        if get_entity_type() != Entities.Carrot:
+            return successful_applications
 
         if not use_item(Items.Weird_Substance):
             return successful_applications
@@ -389,7 +397,7 @@ def apply_weird_substance_mask() -> int:
 
 
 def harvest_weird_substance_row(row_y: int) -> bool:
-    # Harvest every mature Tree-and-Bush tile in one row exactly once.
+    # Harvest every mature Weird Substance field tile exactly once.
     size = get_world_size()
 
     for x in range(size):
@@ -427,12 +435,26 @@ def farm_weird_substance_cycle() -> bool:
         return False
 
     seeds_before_application = num_items(Items.Weird_Substance)
+    expected_applications = get_weird_substance_application_count(
+        seeds_before_application,
+        WEIRD_SUBSTANCE_RESERVE,
+        len(get_weird_substance_centers(get_world_size())),
+    )
     successful_applications = apply_weird_substance_mask()
     after_application = num_items(Items.Weird_Substance)
     seed_count = seeds_before_application - after_application
 
-    if successful_applications <= 0 or seed_count <= 0:
-        quick_print("Weird Substance infection failed")
+    if (
+        expected_applications <= 0
+        or successful_applications != expected_applications
+        or seed_count != successful_applications
+    ):
+        quick_print(
+            "Weird Substance infection failed: applied="
+            + str(successful_applications)
+            + ", expected="
+            + str(expected_applications)
+        )
         return False
 
     if not harvest_weird_substance_field():
@@ -494,6 +516,34 @@ def farm_tree_cycle() -> bool:
 # Weird Substance infection geometry
 
 
+def get_weird_substance_application_count(
+    inventory: int,
+    reserve: int,
+    center_count: int,
+) -> int:
+    # Limit applications to both usable inventory and safe Carrot centers.
+    usable_seed = inventory - reserve
+
+    if usable_seed <= 0:
+        return 0
+
+    if usable_seed > center_count:
+        return center_count
+
+    return usable_seed
+
+
+def is_weird_substance_center(x: int, y: int, world_size: int) -> bool:
+    # Identify Carrot centers without rebuilding the complete center list.
+    if world_size < 4 or world_size % 4 != 0:
+        return False
+
+    if y % 2 != 0:
+        return False
+
+    return x % 4 == y % 4 + 1
+
+
 def get_weird_substance_footprint(row: int, column: int, world_size: int):
     # Return the five wrapped cells toggled by one Weird Substance use.
     return [
@@ -527,20 +577,20 @@ def footprint_overlaps(first_cells, second_cells) -> bool:
 
 
 def get_weird_substance_centers(world_size: int):
-    # Return a non-overlapping two-row, three-column application mask.
-    if world_size < 3:
+    # Return non-overlapping Carrot centers; Bush centers would create mazes.
+    if world_size < 4 or world_size % 4 != 0:
         return []
 
     centers = []
     used_cells = []
     row_index = 0
 
-    for row in range(0, world_size - 1, 2):
-        first_column = row_index % 3
+    for row in range(0, world_size, 2):
+        first_column = (row_index % 2) * 2 + 1
         row_centers = []
         row_cells = []
 
-        for column in range(first_column, world_size, 3):
+        for column in range(first_column, world_size, 4):
             footprint = get_weird_substance_footprint(row, column, world_size)
 
             if not has_distinct_cells(footprint):
@@ -1911,7 +1961,7 @@ def farm_weird_substance_bootstrap() -> bool:
 
 
 def farm_weird_substance() -> bool:
-    # Repeat bounded Tree-and-Bush cycles until the configured target is reached.
+    # Repeat bounded Tree-heavy cycles until the configured target is reached.
     if not ENABLE_WEIRD_SUBSTANCE_PRODUCTION:
         quick_print("Weird Substance production disabled")
         return False

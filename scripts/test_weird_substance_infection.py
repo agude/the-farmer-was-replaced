@@ -21,10 +21,22 @@ class Items:
     Weird_Substance = "Weird Substance"
 
 
+class Entities:
+    Carrot = "Carrot"
+    Bush = "Bush"
+
+
 farming.Items = Items
+farming.Entities = Entities
 
 
-def install_simulator(inventory: int, reserve: int, centers, failed_index=None):
+def install_simulator(
+    inventory: int,
+    reserve: int,
+    centers,
+    failed_index=None,
+    wrong_entity_index=None,
+):
     moves = []
     uses = []
     original_num_items = getattr(farming, "num_items", None)
@@ -33,12 +45,18 @@ def install_simulator(inventory: int, reserve: int, centers, failed_index=None):
     original_world_size = getattr(farming, "get_world_size", None)
     original_move_to = farming.move_to
     original_use_item = getattr(farming, "use_item", None)
+    original_get_entity_type = getattr(farming, "get_entity_type", None)
 
     farming.WEIRD_SUBSTANCE_RESERVE = reserve
     farming.num_items = lambda _item: inventory
     farming.get_weird_substance_centers = lambda _size: centers
     farming.get_world_size = lambda: 32
     farming.move_to = lambda x, y: moves.append((x, y))
+    farming.get_entity_type = lambda: (
+        Entities.Bush
+        if wrong_entity_index is not None and len(moves) - 1 == wrong_entity_index
+        else Entities.Carrot
+    )
 
     def use_item(item):
         uses.append(item)
@@ -64,12 +82,16 @@ def install_simulator(inventory: int, reserve: int, centers, failed_index=None):
             del farming.use_item
         else:
             farming.use_item = original_use_item
+        if original_get_entity_type is None:
+            del farming.get_entity_type
+        else:
+            farming.get_entity_type = original_get_entity_type
 
     return moves, uses, restore
 
 
 def test_zero_usable_seed_does_not_move_or_use() -> None:
-    centers = [(0, 0), (2, 1)]
+    centers = [(0, 1), (2, 3)]
     moves, uses, restore = install_simulator(4, 4, centers)
     try:
         if farming.apply_weird_substance_mask() != 0:
@@ -81,12 +103,12 @@ def test_zero_usable_seed_does_not_move_or_use() -> None:
 
 
 def test_partial_inventory_uses_a_prefix_of_the_mask() -> None:
-    centers = [(0, 0), (2, 1), (4, 2), (6, 0)]
+    centers = [(0, 1), (2, 3), (4, 1), (6, 3)]
     moves, uses, restore = install_simulator(3, 1, centers)
     try:
         if farming.apply_weird_substance_mask() != 2:
             raise AssertionError("partial inventory applied the wrong count")
-        if moves != [(0, 0), (1, 2)]:
+        if moves != [(1, 0), (3, 2)]:
             raise AssertionError(f"partial application moved to the wrong centers: {moves}")
         if uses != [Items.Weird_Substance, Items.Weird_Substance]:
             raise AssertionError("partial application used the wrong item count")
@@ -95,7 +117,7 @@ def test_partial_inventory_uses_a_prefix_of_the_mask() -> None:
 
 
 def test_sufficient_inventory_applies_the_complete_mask() -> None:
-    centers = [(0, 0), (2, 1), (4, 2), (6, 0)]
+    centers = [(0, 1), (2, 3), (4, 1), (6, 3)]
     moves, uses, restore = install_simulator(100, 0, centers)
     try:
         if farming.apply_weird_substance_mask() != len(centers):
@@ -108,13 +130,30 @@ def test_sufficient_inventory_applies_the_complete_mask() -> None:
 
 
 def test_failed_use_stops_and_reports_completed_count() -> None:
-    centers = [(0, 0), (2, 1), (4, 2)]
+    centers = [(0, 1), (2, 3), (4, 1)]
     moves, uses, restore = install_simulator(100, 0, centers, failed_index=1)
     try:
         if farming.apply_weird_substance_mask() != 1:
             raise AssertionError("failed item use reported the wrong completed count")
-        if moves != [(0, 0), (1, 2)] or len(uses) != 2:
+        if moves != [(1, 0), (3, 2)] or len(uses) != 2:
             raise AssertionError("failed item use did not stop at the failed center")
+    finally:
+        restore()
+
+
+def test_non_carrot_center_stops_before_item_use() -> None:
+    centers = [(0, 1), (2, 3), (4, 1)]
+    moves, uses, restore = install_simulator(
+        100,
+        0,
+        centers,
+        wrong_entity_index=1,
+    )
+    try:
+        if farming.apply_weird_substance_mask() != 1:
+            raise AssertionError("wrong center entity reported the wrong completed count")
+        if moves != [(1, 0), (3, 2)] or len(uses) != 1:
+            raise AssertionError("wrong center entity was given Weird Substance")
     finally:
         restore()
 
@@ -124,6 +163,7 @@ def main() -> None:
     test_partial_inventory_uses_a_prefix_of_the_mask()
     test_sufficient_inventory_applies_the_complete_mask()
     test_failed_use_stops_and_reports_completed_count()
+    test_non_carrot_center_stops_before_item_use()
     print("Passed Weird Substance infection application tests")
 
 

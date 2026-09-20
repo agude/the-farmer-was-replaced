@@ -34,8 +34,8 @@ def simulate_toggles(centers, world_size: int) -> Counter[tuple[int, int]]:
 def test_32_by_32_mask_geometry() -> None:
     centers = farming.get_weird_substance_centers(32)
 
-    if len(centers) != 150:
-        raise AssertionError(f"expected 150 centers, received {len(centers)}")
+    if len(centers) != 128:
+        raise AssertionError(f"expected 128 centers, received {len(centers)}")
 
     rows = []
     columns_by_row = {}
@@ -48,32 +48,34 @@ def test_32_by_32_mask_geometry() -> None:
         if not 0 <= row < 32 or not 0 <= column < 32:
             raise AssertionError(f"center is outside the world: {(row, column)}")
 
-    if rows != list(range(0, 29, 2)):
+    if rows != list(range(0, 32, 2)):
         raise AssertionError(f"application rows changed: {rows}")
 
     for row_index, row in enumerate(rows):
         columns = columns_by_row[row]
-        expected_first_column = row_index % 3
+        expected_first_column = (row_index % 2) * 2 + 1
         if columns[0] != expected_first_column:
             raise AssertionError(f"row {row} has the wrong offset: {columns}")
-        if columns != list(range(expected_first_column, expected_first_column + 30, 3)):
-            raise AssertionError(f"row {row} does not use three-column spacing: {columns}")
+        if columns != list(range(expected_first_column, 32, 4)):
+            raise AssertionError(f"row {row} does not use four-column spacing: {columns}")
+        if any((row + column) % 2 != 1 for column in columns):
+            raise AssertionError(f"row {row} contains a Tree application center")
 
     toggles = simulate_toggles(centers, 32)
-    if sum(count == 1 for count in toggles.values()) != 750:
-        raise AssertionError("mask did not toggle 750 cells exactly once")
-    if len(toggles) != 750:
+    if sum(count == 1 for count in toggles.values()) != 640:
+        raise AssertionError("mask did not toggle 640 cells exactly once")
+    if len(toggles) != 640:
         raise AssertionError("mask toggled an unexpected number of cells")
     if any(count > 1 for count in toggles.values()):
         raise AssertionError("mask toggled a cell more than once")
 
     untouched = 32 * 32 - len(toggles)
-    if untouched != 274:
+    if untouched != 384:
         raise AssertionError(f"mask left {untouched} cells untouched")
 
 
 def test_small_world_masks_are_safe() -> None:
-    for world_size in (3, 4, 5, 6, 7, 8):
+    for world_size in (4, 8, 12, 16):
         centers = farming.get_weird_substance_centers(world_size)
         toggles = simulate_toggles(centers, world_size)
 
@@ -87,7 +89,7 @@ def test_small_world_masks_are_safe() -> None:
 
 
 def test_unsupported_world_sizes_are_side_effect_free() -> None:
-    for world_size in (0, 1, 2):
+    for world_size in (0, 1, 2, 3, 5, 6, 7, 10):
         if farming.get_weird_substance_centers(world_size) != []:
             raise AssertionError(f"unsupported size {world_size} returned centers")
 

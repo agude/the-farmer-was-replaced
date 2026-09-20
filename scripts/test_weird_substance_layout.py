@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Exercise the Tree-and-Bush layout used by Weird Substance farming."""
+"""Exercise the Tree-heavy layout used by Weird Substance farming."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ import farming  # noqa: E402
 class Entities:
     Tree = "Tree"
     Bush = "Bush"
+    Carrot = "Carrot"
 
 
 farming.Entities = Entities
@@ -42,14 +43,17 @@ def simulate_toggles(centers, world_size: int) -> Counter[tuple[int, int]]:
 def test_32_by_32_layout() -> None:
     tree_count = 0
     bush_count = 0
+    carrot_count = 0
 
     for y in range(32):
         for x in range(32):
-            target = farming.get_tree_bush_target(x, y)
+            target = farming.get_weird_substance_target(x, y, 32)
             if target == Entities.Tree:
                 tree_count += 1
             elif target == Entities.Bush:
                 bush_count += 1
+            elif target == Entities.Carrot:
+                carrot_count += 1
             else:
                 raise AssertionError(f"unknown layout target: {target}")
 
@@ -62,14 +66,18 @@ def test_32_by_32_layout() -> None:
             for neighbor_x, neighbor_y in neighbors:
                 if (
                     target == Entities.Tree
-                    and farming.get_tree_bush_target(neighbor_x, neighbor_y) == Entities.Tree
+                    and farming.get_weird_substance_target(neighbor_x, neighbor_y, 32)
+                    == Entities.Tree
                 ):
                     raise AssertionError(
                         f"adjacent Trees at {(x, y)} and {(neighbor_x, neighbor_y)}"
                     )
 
-    if tree_count != 512 or bush_count != 512:
-        raise AssertionError(f"unexpected layout counts: Trees={tree_count}, Bushes={bush_count}")
+    if tree_count != 512 or bush_count != 384 or carrot_count != 128:
+        raise AssertionError(
+            "unexpected layout counts: "
+            f"Trees={tree_count}, Bushes={bush_count}, Carrots={carrot_count}"
+        )
 
 
 def test_row_jobs_cover_each_row_once() -> None:
@@ -79,29 +87,51 @@ def test_row_jobs_cover_each_row_once() -> None:
             raise AssertionError(f"row jobs changed for size {world_size}: {rows}")
 
 
-def test_mask_hits_equal_tree_and_bush_counts() -> None:
+def test_mask_hits_tree_heavy_targets() -> None:
     centers = farming.get_weird_substance_centers(32)
     toggles = simulate_toggles(centers, 32)
     infected_trees = 0
     infected_bushes = 0
+    infected_carrots = 0
 
     for row, column in toggles:
-        if farming.get_tree_bush_target(column, row) == Entities.Tree:
+        target = farming.get_weird_substance_target(column, row, 32)
+        if target == Entities.Tree:
             infected_trees += 1
-        else:
+        elif target == Entities.Bush:
             infected_bushes += 1
+        else:
+            infected_carrots += 1
 
-    if infected_trees != 375 or infected_bushes != 375:
+    if infected_trees != 512 or infected_bushes != 0 or infected_carrots != 128:
         raise AssertionError(
-            f"unexpected infected crop counts: Trees={infected_trees}, Bushes={infected_bushes}"
+            "unexpected infected crop counts: "
+            f"Trees={infected_trees}, Bushes={infected_bushes}, "
+            f"Carrots={infected_carrots}"
         )
+
+    for row, column in centers:
+        if farming.get_weird_substance_target(column, row, 32) != Entities.Carrot:
+            raise AssertionError(f"application center {(row, column)} is not a Carrot")
+
+        neighbors = (
+            ((column - 1) % 32, row),
+            ((column + 1) % 32, row),
+            (column, (row - 1) % 32),
+            (column, (row + 1) % 32),
+        )
+        for neighbor_x, neighbor_y in neighbors:
+            if farming.get_weird_substance_target(neighbor_x, neighbor_y, 32) != Entities.Tree:
+                raise AssertionError(
+                    f"center {(row, column)} has a non-Tree neighbor at {(neighbor_y, neighbor_x)}"
+                )
 
 
 def main() -> None:
     test_32_by_32_layout()
     test_row_jobs_cover_each_row_once()
-    test_mask_hits_equal_tree_and_bush_counts()
-    print("Passed Tree-and-Bush layout tests")
+    test_mask_hits_tree_heavy_targets()
+    print("Passed Tree-heavy Weird Substance layout tests")
 
 
 if __name__ == "__main__":

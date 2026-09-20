@@ -50,7 +50,7 @@ def test_usable_seed_skips_bootstrap() -> None:
 
         farming.farm_weird_substance_cycle = tree_cycle
         if not farming.farm_weird_substance():
-            raise AssertionError("usable seed did not enter Tree-and-Bush production")
+            raise AssertionError("usable seed did not enter Tree-heavy production")
         if calls != ["tree"]:
             raise AssertionError(f"bootstrap was not skipped: {calls}")
     finally:

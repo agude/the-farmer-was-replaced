@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Exercise preparation and maturation of a complete Tree-and-Bush field."""
+"""Exercise preparation and maturation of a complete Tree-heavy field."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ import field  # noqa: E402
 class Entities:
     Tree = "Tree"
     Bush = "Bush"
+    Carrot = "Carrot"
     Cactus = "Cactus"
 
 
@@ -109,6 +110,10 @@ class FieldSimulator:
         return self.grounds[self.position]
 
     def ensure_ground_for_entity(self, entity) -> bool:
+        if entity == Entities.Carrot:
+            self.grounds[self.position] = Grounds.Soil
+            return True
+
         if entity != Entities.Tree and entity != Entities.Bush:
             return False
 
@@ -141,7 +146,7 @@ def expected_entities(world_size: int):
 
     for y in range(world_size):
         for x in range(world_size):
-            expected[(x, y)] = farming.get_tree_bush_target(x, y)
+            expected[(x, y)] = farming.get_weird_substance_target(x, y, world_size)
 
     return expected
 
@@ -158,8 +163,12 @@ def test_complete_field_from_each_ground() -> None:
 
         if simulator.entities != expected_entities(4):
             raise AssertionError(f"layout was incomplete from {starting_ground}")
-        if any(ground != Grounds.Grassland for ground in simulator.grounds.values()):
-            raise AssertionError("Tree-and-Bush field did not reach Grassland")
+        for position, entity in simulator.entities.items():
+            expected_ground = Grounds.Grassland
+            if entity == Entities.Carrot:
+                expected_ground = Grounds.Soil
+            if simulator.grounds[position] != expected_ground:
+                raise AssertionError(f"wrong ground at {position}")
         if simulator.fertilizer_calls != 0:
             raise AssertionError("preparation used Fertilizer")
         if len(simulator.plant_calls) != 16:
@@ -167,8 +176,11 @@ def test_complete_field_from_each_ground() -> None:
 
 
 def test_correct_plants_are_preserved() -> None:
-    initial_entities = expected_entities(3)
-    simulator = FieldSimulator(3, Grounds.Grassland, initial_entities)
+    initial_entities = expected_entities(4)
+    simulator = FieldSimulator(4, Grounds.Grassland, initial_entities)
+    for position, entity in initial_entities.items():
+        if entity == Entities.Carrot:
+            simulator.grounds[position] = Grounds.Soil
     simulator.install()
     DispatchSimulator(0).install()
 
@@ -180,17 +192,17 @@ def test_correct_plants_are_preserved() -> None:
 
 def test_incorrect_plants_are_replaced() -> None:
     initial_entities = {}
-    for y in range(3):
-        for x in range(3):
+    for y in range(4):
+        for x in range(4):
             initial_entities[(x, y)] = Entities.Cactus
 
-    simulator = FieldSimulator(3, Grounds.Soil, initial_entities)
+    simulator = FieldSimulator(4, Grounds.Soil, initial_entities)
     simulator.install()
     DispatchSimulator(0).install()
 
     if not farming.prepare_weird_substance_field():
         raise AssertionError("incorrect field replacement failed")
-    if len(simulator.harvest_calls) != 9 or len(simulator.plant_calls) != 9:
+    if len(simulator.harvest_calls) != 16 or len(simulator.plant_calls) != 16:
         raise AssertionError("incorrect plants were not replaced exactly once")
 
 
