@@ -170,6 +170,71 @@ def farm_regular_tiles() -> None:
             tend_regular_tile(target)
 
 
+# Persistent row farming
+
+
+def get_persistent_row_groups(rows):
+    # Assign rows across the available drones for the lifetime of a run.
+    if len(rows) == 0:
+        return []
+
+    worker_count = max_drones()
+    if worker_count <= 0:
+        worker_count = 1
+    if worker_count > len(rows):
+        worker_count = len(rows)
+
+    groups = []
+    for _index in range(worker_count):
+        groups.append([])
+
+    for index in range(len(rows)):
+        groups[index % worker_count].append(rows[index])
+
+    return groups
+
+
+def supervise_persistent_farm_workers(worker_handles) -> bool:
+    # A persistent worker returning means its farming loop failed.
+    for worker in worker_handles:
+        if not has_finished(worker):
+            continue
+
+        wait_for(worker)
+        return False
+
+    return True
+
+
+def run_persistent_row_jobs(rows, child_loop, parent_cycle) -> bool:
+    # Start child loops once, then let the parent perform its own row group.
+    groups = get_persistent_row_groups(rows)
+    if len(groups) == 0:
+        return False
+
+    parent_rows = []
+    worker_handles = []
+
+    for index in range(len(groups) - 1):
+        worker = spawn_drone(child_loop, groups[index])
+
+        if worker == None:
+            for row_y in groups[index]:
+                parent_rows.append(row_y)
+        else:
+            worker_handles.append(worker)
+
+    for row_y in groups[len(groups) - 1]:
+        parent_rows.append(row_y)
+
+    while True:
+        if not parent_cycle(parent_rows):
+            return False
+
+        if not supervise_persistent_farm_workers(worker_handles):
+            return False
+
+
 # Hay farming
 
 
@@ -237,6 +302,32 @@ def farm_hay_cycle() -> bool:
 
     dispatch_indexed_jobs(rows, harvest_grass_row)
     return True
+
+
+def tend_hay_rows(rows) -> bool:
+    # Complete one pass over the rows owned by the current drone.
+    for row_y in rows:
+        harvest_grass_row(row_y)
+
+    return True
+
+
+def run_hay_rows(rows) -> bool:
+    # Keep one drone on its assigned hay rows for the entire run.
+    while True:
+        if not tend_hay_rows(rows):
+            return False
+
+
+def farm_hay_continuously() -> bool:
+    # Start one persistent worker group for each available drone.
+    rows = []
+    size = get_world_size()
+
+    for row_y in range(size):
+        rows.append(row_y)
+
+    return run_persistent_row_jobs(rows, run_hay_rows, tend_hay_rows)
 
 
 # Carrot farming
@@ -511,6 +602,33 @@ def farm_tree_cycle() -> bool:
             return False
 
     return True
+
+
+def tend_tree_rows(rows) -> bool:
+    # Complete one pass over the rows owned by the current drone.
+    for row_y in rows:
+        if not tend_tree_row(row_y):
+            return False
+
+    return True
+
+
+def run_tree_rows(rows) -> bool:
+    # Keep one drone on its assigned tree-and-bush rows for the entire run.
+    while True:
+        if not tend_tree_rows(rows):
+            return False
+
+
+def farm_tree_continuously() -> bool:
+    # Start one persistent worker group for each available drone.
+    rows = []
+    size = get_world_size()
+
+    for row_y in range(size):
+        rows.append(row_y)
+
+    return run_persistent_row_jobs(rows, run_tree_rows, tend_tree_rows)
 
 
 # Weird Substance infection geometry
@@ -2018,10 +2136,16 @@ def farm(target) -> bool:
     if target == Items.Weird_Substance:
         return farm_weird_substance()
     if target == Items.Hay:
-        producer = farm_hay_cycle
-    elif target == Items.Wood:
-        producer = farm_tree_cycle
-    elif target == Items.Carrot:
+        result = farm_hay_continuously()
+        if not result:
+            quick_print("Farming cycle failed")
+        return result
+    if target == Items.Wood:
+        result = farm_tree_continuously()
+        if not result:
+            quick_print("Farming cycle failed")
+        return result
+    if target == Items.Carrot:
         producer = farm_carrot_cycle
     elif target == Items.Pumpkin:
         producer = farm_pumpkin_cycle

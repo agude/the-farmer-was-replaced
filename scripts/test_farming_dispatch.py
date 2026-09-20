@@ -194,8 +194,8 @@ def test_bone_selector_reports_real_preflight_failure() -> None:
 
 def test_supported_selectors_stop_on_failure() -> None:
     selector_names = [
-        (Items.Hay, "farm_hay_cycle"),
-        (Items.Wood, "farm_tree_cycle"),
+        (Items.Hay, "farm_hay_continuously"),
+        (Items.Wood, "farm_tree_continuously"),
         (Items.Carrot, "farm_carrot_cycle"),
         (Items.Pumpkin, "farm_pumpkin_cycle"),
         (Items.Cactus, "farm_cactus_patch"),
