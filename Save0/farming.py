@@ -1651,6 +1651,9 @@ def farm_weird_substance() -> bool:
         return True
 
     while num_items(Items.Weird_Substance) < WEIRD_SUBSTANCE_TARGET:
+        if not should_produce_weird_substance():
+            return False
+
         starting_amount = num_items(Items.Weird_Substance)
         if not farm_weird_substance_cycle():
             return False

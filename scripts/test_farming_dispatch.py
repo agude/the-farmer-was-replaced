@@ -26,6 +26,7 @@ class Items:
     Power = "Power"
     Bone = "Bone"
     Gold = "Gold"
+    Fertilizer = "Fertilizer"
     Weird_Substance = "Weird Substance"
 
 
@@ -87,6 +88,7 @@ def test_weird_substance_selector_stops_at_target() -> None:
     original_cycle = farming.farm_weird_substance_cycle
     original_target = farming.WEIRD_SUBSTANCE_TARGET
     original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+    original_reserve = farming.FERTILIZER_RESERVE
     amount = [0]
 
     def produce_cycle() -> bool:
@@ -97,8 +99,15 @@ def test_weird_substance_selector_stops_at_target() -> None:
     try:
         farming.WEIRD_SUBSTANCE_TARGET = 4
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+        farming.FERTILIZER_RESERVE = 0
         farming.farm_weird_substance_cycle = produce_cycle
-        farming.num_items = lambda _item: amount[0]
+
+        def inventory_amount(item):
+            if item == Items.Fertilizer:
+                return 1
+            return amount[0]
+
+        farming.num_items = inventory_amount
         if not farming.farm(Items.Weird_Substance):
             raise AssertionError("Weird Substance selector reported failure")
         if calls != ["weird", "weird"]:
@@ -107,6 +116,41 @@ def test_weird_substance_selector_stops_at_target() -> None:
         farming.farm_weird_substance_cycle = original_cycle
         farming.WEIRD_SUBSTANCE_TARGET = original_target
         farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
+        farming.FERTILIZER_RESERVE = original_reserve
+
+
+def test_weird_substance_stops_before_unfunded_cycle() -> None:
+    original_cactus_cycle = farming.farm_cactus_cycle
+    original_num_items = farming.num_items
+    original_target = farming.WEIRD_SUBSTANCE_TARGET
+    original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
+    original_reserve = farming.FERTILIZER_RESERVE
+
+    try:
+        farming.WEIRD_SUBSTANCE_TARGET = 4
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
+        farming.farm_cactus_cycle = lambda *args: calls.append("cactus") or True
+
+        for fertilizer_amount, fertilizer_reserve in [(0, 0), (2, 2)]:
+            calls.clear()
+            farming.FERTILIZER_RESERVE = fertilizer_reserve
+
+            def inventory_amount(item, fertilizer_amount=fertilizer_amount):
+                if item == Items.Fertilizer:
+                    return fertilizer_amount
+                return 0
+
+            farming.num_items = inventory_amount
+            if farming.farm_weird_substance():
+                raise AssertionError("unfunded Weird Substance selector reported success")
+            if calls:
+                raise AssertionError("unfunded Weird Substance cycle ran cactus farming")
+    finally:
+        farming.farm_cactus_cycle = original_cactus_cycle
+        farming.num_items = original_num_items
+        farming.WEIRD_SUBSTANCE_TARGET = original_target
+        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
+        farming.FERTILIZER_RESERVE = original_reserve
 
 
 def test_bone_selector_reports_real_preflight_failure() -> None:
@@ -142,7 +186,6 @@ def test_supported_selectors_stop_on_failure() -> None:
         (Items.Pumpkin, "farm_pumpkin_cycle"),
         (Items.Cactus, "farm_cactus_patch"),
         (Items.Power, "farm_sunflower_cycle"),
-        (Items.Weird_Substance, "farm_weird_substance_cycle"),
     ]
 
     for target, function_name in selector_names:
@@ -197,6 +240,7 @@ def test_unsupported_selector_has_no_side_effects() -> None:
 def main() -> None:
     test_weird_substance_uses_fertilizer_producer()
     test_weird_substance_selector_stops_at_target()
+    test_weird_substance_stops_before_unfunded_cycle()
     test_bone_selector_reports_real_preflight_failure()
     test_supported_selectors_stop_on_failure()
     test_unsupported_selector_has_no_side_effects()
