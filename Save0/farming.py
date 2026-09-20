@@ -362,6 +362,32 @@ def prepare_weird_substance_field() -> bool:
     return True
 
 
+def apply_weird_substance_mask() -> int:
+    # Apply as much of the safe mask as usable seed inventory permits.
+    usable_seed = num_items(Items.Weird_Substance) - WEIRD_SUBSTANCE_RESERVE
+    if usable_seed <= 0:
+        return 0
+
+    centers = get_weird_substance_centers(get_world_size())
+    application_count = usable_seed
+
+    if application_count > len(centers):
+        application_count = len(centers)
+
+    successful_applications = 0
+
+    for index in range(application_count):
+        row, column = centers[index]
+        move_to(column, row)
+
+        if not use_item(Items.Weird_Substance):
+            return successful_applications
+
+        successful_applications += 1
+
+    return successful_applications
+
+
 def tend_tree_row(row_y: int) -> bool:
     # Tend one complete checkerboard row and return after one pass.
     size = get_world_size()

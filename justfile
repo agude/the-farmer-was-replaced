@@ -133,6 +133,10 @@ weird-substance-layout-test:
 weird-substance-preparation-test:
     uv run scripts/test_weird_substance_preparation.py
 
+# Run the CPython Weird Substance infection harness.
+weird-substance-infection-test:
+    uv run scripts/test_weird_substance_infection.py
+
 # Run the CPython bounded pumpkin harness.
 pumpkin-test:
     uv run scripts/test_pumpkins.py
@@ -213,7 +217,7 @@ runner-test:
 architecture-test:
     uv run scripts/test_architecture.py
 
-check: lint game-code-checker-test cactus-test farm-layout-test sunflower-test dinosaur-test regular-farming-test fertilizing-test parallel-farming-test traversal-test planting-test hay-test carrot-test tree-test weird-substance-geometry-test weird-substance-layout-test weird-substance-preparation-test pumpkin-test cactus-cycle-test sunflower-cycle-test resource-cost-test farming-dispatch-test top-hat-test top-hat-entry-test goal-test achievement-config-test achievement-metrics-test achievement-healer-test achievement-hay-runner-test achievement-carrot-runner-test achievement-maze-test achievement-maze-mapping-test achievement-maze-reuse-test achievement-maze-workers-test achievement-maze-runner-test reset-simulation-test reset-progression-test reset-end-to-end-test reset-farmers-test reset-entry-test final-regression-test achievement-dinosaur-test achievement-polyculture-test achievement-polyculture-transaction-test achievement-polyculture-workers-test runner-test architecture-test
+check: lint game-code-checker-test cactus-test farm-layout-test sunflower-test dinosaur-test regular-farming-test fertilizing-test parallel-farming-test traversal-test planting-test hay-test carrot-test tree-test weird-substance-geometry-test weird-substance-layout-test weird-substance-preparation-test weird-substance-infection-test pumpkin-test cactus-cycle-test sunflower-cycle-test resource-cost-test farming-dispatch-test top-hat-test top-hat-entry-test goal-test achievement-config-test achievement-metrics-test achievement-healer-test achievement-hay-runner-test achievement-carrot-runner-test achievement-maze-test achievement-maze-mapping-test achievement-maze-reuse-test achievement-maze-workers-test achievement-maze-runner-test reset-simulation-test reset-progression-test reset-end-to-end-test reset-farmers-test reset-entry-test final-regression-test achievement-dinosaur-test achievement-polyculture-test achievement-polyculture-transaction-test achievement-polyculture-workers-test runner-test architecture-test
 
 hooks-install:
     ln -sf ../../bin/pre-commit.sh .git/hooks/pre-commit
