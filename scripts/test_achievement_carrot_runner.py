@@ -126,7 +126,16 @@ def test_goal_runner_selects_carrot_master() -> None:
         if isinstance(node, ast.ImportFrom)
         for alias in node.names
     }
-    expected_imports = {("goals", "CARROT_MASTER"), ("goals", "run_goal")}
+    expected_imports = {
+        ("goals", "CARROT_MASTER"),
+        ("goals", "DINOSAUR_MASTER"),
+        ("goals", "HEALER"),
+        ("goals", "MAZE_MASTER"),
+        ("goals", "MAZE_PLACEMENT_PROBE"),
+        ("goals", "TOP_HAT"),
+        ("goals", "HAY_MASTER"),
+        ("goals", "run_goal"),
+    }
     if imports != expected_imports:
         raise AssertionError(f"Carrot runner imports changed: {imports}")
 
