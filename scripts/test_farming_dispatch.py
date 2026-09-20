@@ -57,7 +57,7 @@ def test_weird_substance_selector_stops_at_target() -> None:
     original_target = farming.WEIRD_SUBSTANCE_TARGET
     original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
     original_reserve = farming.FERTILIZER_RESERVE
-    amount = [0]
+    amount = [1]
 
     def produce_cycle() -> bool:
         calls.append("weird")

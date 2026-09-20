@@ -1869,11 +1869,41 @@ def can_afford_cost(cost, protected_inventory=None, cycle_budget=None) -> bool:
     return True
 
 
+def farm_weird_substance_bootstrap() -> bool:
+    # Use one bounded fertilizer cactus cycle only when seed inventory is empty.
+    if num_items(Items.Weird_Substance) > WEIRD_SUBSTANCE_RESERVE:
+        return True
+
+    if not should_produce_weird_substance():
+        return False
+
+    starting_amount = num_items(Items.Weird_Substance)
+    completed = farm_cactus_cycle(
+        CACTUS_START_X,
+        CACTUS_START_Y,
+        CACTUS_SIZE,
+        CACTUS_SIZE,
+        CACTUS_REVERSE_SORT,
+        WEIRD_SUBSTANCE_TARGET,
+        FERTILIZER_RESERVE,
+        ENABLE_WEIRD_SUBSTANCE_PRODUCTION,
+    )
+
+    if not completed:
+        return False
+
+    if num_items(Items.Weird_Substance) <= starting_amount:
+        quick_print("Weird Substance bootstrap made no progress")
+        return False
+
+    return True
+
+
 # Generic farming dispatch
 
 
 def farm_weird_substance() -> bool:
-    # Repeat bounded fertilizer cycles until the configured target is reached.
+    # Repeat bounded Tree-and-Bush cycles until the configured target is reached.
     if not ENABLE_WEIRD_SUBSTANCE_PRODUCTION:
         return False
 
@@ -1881,14 +1911,16 @@ def farm_weird_substance() -> bool:
         return True
 
     while num_items(Items.Weird_Substance) < WEIRD_SUBSTANCE_TARGET:
-        if not should_produce_weird_substance():
-            return False
+        if num_items(Items.Weird_Substance) <= WEIRD_SUBSTANCE_RESERVE:
+            if not farm_weird_substance_bootstrap():
+                return False
 
-        starting_amount = num_items(Items.Weird_Substance)
+            if num_items(Items.Weird_Substance) <= WEIRD_SUBSTANCE_RESERVE:
+                return False
+
+            continue
+
         if not farm_weird_substance_cycle():
-            return False
-        if num_items(Items.Weird_Substance) <= starting_amount:
-            quick_print("Weird Substance cycle made no progress")
             return False
 
     return True
