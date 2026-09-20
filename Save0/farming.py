@@ -388,6 +388,72 @@ def apply_weird_substance_mask() -> int:
     return successful_applications
 
 
+def harvest_weird_substance_row(row_y: int) -> bool:
+    # Harvest every mature Tree-and-Bush tile in one row exactly once.
+    size = get_world_size()
+
+    for x in range(size):
+        move_to(x, row_y)
+
+        if not can_harvest():
+            return False
+
+        harvest()
+
+        if get_entity_type() != None:
+            return False
+
+    return True
+
+
+def harvest_weird_substance_field() -> bool:
+    # Harvest the complete field and join every row worker first.
+    rows = get_tree_bush_row_jobs(get_world_size())
+    results = dispatch_indexed_jobs(rows, harvest_weird_substance_row)
+
+    for result in results:
+        if not result:
+            return False
+
+    return True
+
+
+def farm_weird_substance_cycle() -> bool:
+    # Prepare, infect, harvest, and account for one complete field cycle.
+    starting_amount = num_items(Items.Weird_Substance)
+
+    if not prepare_weird_substance_field():
+        quick_print("Weird Substance preparation failed")
+        return False
+
+    seeds_before_application = num_items(Items.Weird_Substance)
+    successful_applications = apply_weird_substance_mask()
+    after_application = num_items(Items.Weird_Substance)
+    seed_count = seeds_before_application - after_application
+
+    if successful_applications <= 0 or seed_count <= 0:
+        quick_print("Weird Substance infection failed")
+        return False
+
+    if not harvest_weird_substance_field():
+        quick_print("Weird Substance harvest failed")
+        return False
+
+    final_amount = num_items(Items.Weird_Substance)
+    inventory_delta = final_amount - starting_amount
+
+    if inventory_delta <= 0:
+        quick_print(
+            "Weird Substance cycle failed: seeds="
+            + str(seed_count)
+            + ", delta="
+            + str(inventory_delta)
+        )
+        return False
+
+    return True
+
+
 def tend_tree_row(row_y: int) -> bool:
     # Tend one complete checkerboard row and return after one pass.
     size = get_world_size()
@@ -1804,20 +1870,6 @@ def can_afford_cost(cost, protected_inventory=None, cycle_budget=None) -> bool:
 
 
 # Generic farming dispatch
-
-
-def farm_weird_substance_cycle() -> bool:
-    # Use the existing cactus harvest boundary for fertilizer production.
-    return farm_cactus_cycle(
-        CACTUS_START_X,
-        CACTUS_START_Y,
-        CACTUS_SIZE,
-        CACTUS_SIZE,
-        CACTUS_REVERSE_SORT,
-        WEIRD_SUBSTANCE_TARGET,
-        FERTILIZER_RESERVE,
-        ENABLE_WEIRD_SUBSTANCE_PRODUCTION,
-    )
 
 
 def farm_weird_substance() -> bool:

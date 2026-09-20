@@ -51,38 +51,6 @@ def successful_mixed_farm() -> None:
     calls.append("mixed")
 
 
-def test_weird_substance_uses_fertilizer_producer() -> None:
-    calls.clear()
-    original_cycle = farming.farm_cactus_cycle
-    original_target = farming.WEIRD_SUBSTANCE_TARGET
-    original_enabled = farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION
-
-    try:
-        farming.WEIRD_SUBSTANCE_TARGET = 10
-        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = True
-        farming.farm_cactus_cycle = lambda *args: calls.append(args) or True
-        farming.num_items = lambda _item: 10
-        if not farming.farm_weird_substance_cycle():
-            raise AssertionError("Weird Substance cycle reported failure")
-        if calls != [
-            (
-                farming.CACTUS_START_X,
-                farming.CACTUS_START_Y,
-                farming.CACTUS_SIZE,
-                farming.CACTUS_SIZE,
-                farming.CACTUS_REVERSE_SORT,
-                10,
-                farming.FERTILIZER_RESERVE,
-                True,
-            )
-        ]:
-            raise AssertionError("Weird Substance cycle did not use the cactus producer")
-    finally:
-        farming.farm_cactus_cycle = original_cycle
-        farming.WEIRD_SUBSTANCE_TARGET = original_target
-        farming.ENABLE_WEIRD_SUBSTANCE_PRODUCTION = original_enabled
-
-
 def test_weird_substance_selector_stops_at_target() -> None:
     calls.clear()
     original_cycle = farming.farm_weird_substance_cycle
@@ -238,7 +206,6 @@ def test_unsupported_selector_has_no_side_effects() -> None:
 
 
 def main() -> None:
-    test_weird_substance_uses_fertilizer_producer()
     test_weird_substance_selector_stops_at_target()
     test_weird_substance_stops_before_unfunded_cycle()
     test_bone_selector_reports_real_preflight_failure()
